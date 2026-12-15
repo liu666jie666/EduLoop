@@ -1,0 +1,18 @@
+{
+  "format":"eduloop-1","base":"xc-2026-12.2","code":"demo5","version":1,
+  "title":"五年级数学扩展示例","region":"河南省许昌市","stage":"小学","grade":"五年级","term":"上册",
+  "source":"家庭原创 · 用于导入验收","textbook":"人教版 · 示例待核对",
+  "links":{"demo5-dec":["xc-040"]},
+  "nodes":[
+    {"id":"demo5-dec","name":"小数乘整数","subject":"数学","unit":"示例一","goal":"能根据数量关系计算小数与整数的积","parents":[],
+     "questions":[
+       {"id":"demo5-p1","kind":"number","text":"每本练习本 1.2 元，买 4 本共几元？","answer":"4.8","hint":"先算 12 × 4，再按十分之一换算。","level":1},
+       {"id":"demo5-p2","kind":"number","text":"每瓶水 1.5 升，6 瓶一共多少升？","answer":"9","hint":"每瓶的容量乘瓶数。","level":2}
+     ]},
+    {"id":"demo5-cost","name":"购物找零","subject":"数学","unit":"示例二","goal":"先算总价，再算找零","parents":["demo5-dec"],
+     "questions":[
+       {"id":"demo5-c1","kind":"number","text":"每支笔 2.5 元，买 3 支付 10 元，应找回几元？","answer":"2.5","hint":"从 10 元中减去三支笔的总价。","level":2},
+       {"id":"demo5-c2","kind":"number","text":"每盒橡皮 3.6 元，买 4 盒付 20 元，应找回几元？请写过程。","answer":"5.6","hint":"先算四盒总价 14.4 元，再算找零。","criteria":["总价的数量关系正确","付款和找零的关系正确"],"level":3}
+     ]}
+  ]
+}

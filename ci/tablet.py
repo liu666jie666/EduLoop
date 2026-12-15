@@ -1,0 +1,75 @@
+"""Only local synthetic profiles. The application is served on a free loopback port."""
+from pathlib import Path
+import os,sys,tempfile,secrets,socket,threading,time
+from playwright.sync_api import sync_playwright,expect
+import uvicorn
+
+def run(home):
+    passwords={r:secrets.token_urlsafe(22) for r in ('student','parent')}
+    os.environ.update(EDU_HOME=home,COOKIE_SECURE='0',PUBLIC_ORIGIN='',REVIEW_POLICY='human',
+                      PARENT_PASSWORD=passwords['parent'],STUDENT_PASSWORD=passwords['student'])
+    sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'EduLoop'))
+    import service
+    service.clock=lambda:1797296400
+    with socket.socket() as sock:
+        sock.bind(('127.0.0.1',0))
+        url='http://127.0.0.1:'+str(sock.getsockname()[1])
+        server=uvicorn.Server(uvicorn.Config(service.app,access_log=False,log_level='warning'))
+        thread=threading.Thread(target=server.run,kwargs={'sockets':[sock]},daemon=True)
+        thread.start()
+        try:
+            for _ in range(100):
+                if server.started:break
+                time.sleep(.05)
+            assert server.started
+            with sync_playwright() as pw:
+                browser=pw.chromium.launch()
+                errors=[]
+                def login(role):
+                    ctx=browser.new_context(viewport=dict(width=768,height=1024),has_touch=True)
+                    page=ctx.new_page()
+                    page.on('pageerror',lambda e:errors.append(str(e)))
+                    page.on('dialog',lambda dialog:dialog.accept())
+                    page.goto(url)
+                    page.locator('#role').select_option(role)
+                    page.locator('#password').fill(passwords[role])
+                    page.locator('[data-action="login"]').tap()
+                    page.locator('#pick').wait_for()
+                    return page
+                parent=login('parent')
+                parent.locator('[data-action="tab:复核"]').tap()
+                parent.locator('[data-action="authorize"]').tap()
+                expect(parent.locator('#app')).to_contain_text('已确认本版队列')
+                child=login('student')
+                expect(child.locator('[data-action="tab:管理"]')).to_have_count(0)
+                child.locator('#pick').select_option('xc-040')
+                child.locator('[data-action="pick"]').tap()
+                answer=child.locator('#answer')
+                answer.wait_for()
+                for w,h in [(768,1024),(1024,768)]:
+                    child.set_viewport_size(dict(width=w,height=h))
+                    assert child.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                    target=child.locator('[data-action="submit"]').bounding_box()
+                    assert target['width']>=44 and target['height']>=44
+                child.context.set_offline(True)
+                answer.fill('56')
+                expect(child.locator('#msg')).to_contain_text('草稿未同步')
+                with child.expect_response('**/api/draft') as synced:
+                    child.context.set_offline(False)
+                assert synced.value.ok
+                expect(child.locator('#msg')).to_contain_text('草稿已同步')
+                child.reload()
+                expect(answer).to_have_value('56')
+                child.locator('[data-action="submit"]').tap()
+                expect(child.locator('#app')).to_contain_text('回答正确')
+                child.locator('[data-action="back"]').tap()
+                child.locator('[data-action="tab:记录"]').tap()
+                expect(child.locator('[data-action^="show:"]')).to_have_count(1)
+                assert not errors,errors
+                browser.close()
+                print('Portrait, landscape, parent approval, offline sync and one submission passed')
+        finally:
+            server.should_exit=True
+            thread.join(timeout=8)
+if __name__=='__main__':
+    with tempfile.TemporaryDirectory(dir='.') as home:run(home)

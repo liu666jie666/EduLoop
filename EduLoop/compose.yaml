@@ -1,0 +1,40 @@
+services:
+  edu:
+    build: .
+    image: eduloop-family:1.0.0-rc1
+    env_file: .env
+    environment:
+      EDU_ENV: production
+      EDU_BIND: 0.0.0.0
+      EDU_PORT: "8080"
+      EDU_HOME: /data
+      COOKIE_SECURE: "1"
+      OMP_THREAD_LIMIT: "2"
+    restart: unless-stopped
+    init: true
+    stop_grace_period: 45s
+    ports:
+      - "127.0.0.1:8791:8080"
+    volumes:
+      - study-data:/data
+    read_only: true
+    tmpfs:
+      - /tmp:size=128m,mode=1777
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 96
+    mem_limit: 1024m
+    logging:
+      driver: local
+      options:
+        max-size: 5m
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:8080/readyz',timeout=6)"]
+      interval: 30s
+      start_period: 20s
+      timeout: 10s
+      retries: 3
+volumes:
+  study-data:

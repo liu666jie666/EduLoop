@@ -1,0 +1,6 @@
+拾阶 EduLoop 1.0.0-rc.1  家庭部署包
+先读 EduLoop-RC1-SOP.pdf 第 1 页。执行命令请复制 EduLoop-RC1-SOP.md。
+全新安装按第 1、2、3、4 页。旧版升级按第 1、5、3、4 页。第 6 页为故障排查。
+打开此文件时若已完成解压，请直接在本目录运行 sha256sum -c KIT-SHA256SUMS，再进入 EduLoop 目录。
+配置示例在 EduLoop/Caddyfile.example。原版代码、部署工具和验收追踪都在 EduLoop 目录中。
+本包不含登录口令、学习档案、外部模型、系统依赖或预构建镜像。首次构建需要联网。

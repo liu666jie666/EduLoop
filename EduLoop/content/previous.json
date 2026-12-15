@@ -1,0 +1,1398 @@
+{
+  "version": "xc-2026-12.1",
+  "source": "家庭原创 · 试点映射，未按教材逐页验收",
+  "nodes": [
+    {
+      "id": "xc-000",
+      "name": "确定位置",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-046"
+      ],
+      "questions": [
+        {
+          "id": "b0-0",
+          "kind": "number",
+          "text": "数对（列，行）为（4，6），列号增加 3，行号不变。新列号是多少？",
+          "answer": "7",
+          "hint": "先找对应坐标，再计算变化。",
+          "level": 1
+        },
+        {
+          "id": "b0-1",
+          "kind": "number",
+          "text": "从（5，4）向行号减小的方向走 2 格。新行号是多少？",
+          "answer": "2",
+          "hint": "先找对应坐标，再计算变化。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-001",
+      "name": "分数乘法",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-042",
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b1-0",
+          "kind": "number",
+          "text": "48 人中有 3/8 参加书法社，参加几人？",
+          "answer": "18",
+          "hint": "总量乘所占分数。",
+          "level": 2
+        },
+        {
+          "id": "b1-1",
+          "kind": "number",
+          "text": "9/10 米绳子剪去全长的 2/3，剪去几米？",
+          "answer": "3/5",
+          "hint": "总量乘所占分数。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-002",
+      "name": "分数除法",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-001"
+      ],
+      "questions": [
+        {
+          "id": "b2-0",
+          "kind": "number",
+          "text": "全程的 3/4 是 18 千米，全程几千米？",
+          "answer": "24",
+          "hint": "除以分数等于乘它的倒数。",
+          "level": 3
+        },
+        {
+          "id": "b2-1",
+          "kind": "number",
+          "text": "5/6 升水按每杯 1/6 升能倒几杯？",
+          "answer": "5",
+          "hint": "除以分数等于乘它的倒数。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-003",
+      "name": "生活中的负数",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-020"
+      ],
+      "questions": [
+        {
+          "id": "b3-0",
+          "kind": "number",
+          "text": "比海平面低 8 米，记为几米？",
+          "answer": "-8",
+          "hint": "在数轴上标出零点和温度。",
+          "level": 1
+        },
+        {
+          "id": "b3-1",
+          "kind": "number",
+          "text": "气温从 −5℃ 升到 3℃，升高几摄氏度？",
+          "answer": "8",
+          "hint": "在数轴上标出零点和温度。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-004",
+      "name": "圆的周长",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-043"
+      ],
+      "questions": [
+        {
+          "id": "b4-0",
+          "kind": "number",
+          "text": "圆的直径为 6 米，周长几米？π 取 3.14。",
+          "answer": "18.84",
+          "hint": "周长等于直径乘 π。",
+          "level": 2
+        },
+        {
+          "id": "b4-1",
+          "kind": "number",
+          "text": "半径为 5 厘米的圆周长几厘米？π 取 3.14。",
+          "answer": "31.4",
+          "hint": "周长等于直径乘 π。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-005",
+      "name": "圆的面积",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-045",
+        "xc-043"
+      ],
+      "questions": [
+        {
+          "id": "b5-0",
+          "kind": "number",
+          "text": "圆的半径是 3 厘米，面积多少平方厘米？π 取 3.14。",
+          "answer": "28.26",
+          "hint": "先求半径，再用半径的平方乘 π。",
+          "level": 3
+        },
+        {
+          "id": "b5-1",
+          "kind": "number",
+          "text": "圆形花池直径 8 米，面积多少平方米？π 取 3.14。",
+          "answer": "50.24",
+          "hint": "先求半径，再用半径的平方乘 π。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-006",
+      "name": "体育中的数学",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-041"
+      ],
+      "questions": [
+        {
+          "id": "b6-0",
+          "kind": "number",
+          "text": "跳绳三次分别 90、102、108 下，平均几下？",
+          "answer": "100",
+          "hint": "总和等于平均数乘次数。",
+          "level": 1
+        },
+        {
+          "id": "b6-1",
+          "kind": "number",
+          "text": "四次平均 25 分，前三次总分 72，末次几分？",
+          "answer": "28",
+          "hint": "总和等于平均数乘次数。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-007",
+      "name": "百分数",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-042",
+        "xc-009"
+      ],
+      "questions": [
+        {
+          "id": "b7-0",
+          "kind": "number",
+          "text": "60 人中 45 人达标，达标率是多少？带百分号。",
+          "answer": "75%",
+          "hint": "用达标数除以总数，或用增加量除以原价。",
+          "level": 2
+        },
+        {
+          "id": "b7-1",
+          "kind": "number",
+          "text": "商品由 50 元涨到 60 元，涨幅是多少？带百分号。",
+          "answer": "20%",
+          "hint": "用达标数除以总数，或用增加量除以原价。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-008",
+      "name": "水是生命之源",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-007"
+      ],
+      "questions": [
+        {
+          "id": "b8-0",
+          "kind": "number",
+          "text": "每天用水 80 升，节约 15% 后用几升？",
+          "answer": "68",
+          "hint": "减少量与原用量比较。",
+          "level": 3
+        },
+        {
+          "id": "b8-1",
+          "kind": "number",
+          "text": "用水量由 300 升降到 240 升，节水率是多少？带百分号。",
+          "answer": "20%",
+          "hint": "减少量与原用量比较。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-009",
+      "name": "复习与关联",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-042"
+      ],
+      "questions": [
+        {
+          "id": "b9-0",
+          "kind": "number",
+          "text": "把 3/8 写成小数。",
+          "answer": "0.375",
+          "hint": "先用分子除以分母，再按要求改写。",
+          "level": 1
+        },
+        {
+          "id": "b9-1",
+          "kind": "number",
+          "text": "把 0.48 写成百分数，带百分号。",
+          "answer": "48%",
+          "hint": "先用分子除以分母，再按要求改写。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-010",
+      "name": "鸽巢问题",
+      "subject": "数学",
+      "scope": "六上",
+      "parents": [
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b10-0",
+          "kind": "number",
+          "text": "17 本书分到 5 格，必有一格至少几本？",
+          "answer": "4",
+          "hint": "总数除以组数，有余数就把整数商加一。",
+          "level": 2
+        },
+        {
+          "id": "b10-1",
+          "kind": "number",
+          "text": "37 人按出生月份分组，必有一组至少几人？",
+          "answer": "4",
+          "hint": "总数除以组数，有余数就把整数商加一。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-011",
+      "name": "U1 过去的状态",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-048",
+        "xc-051"
+      ],
+      "questions": [
+        {
+          "id": "b11-0",
+          "kind": "word",
+          "text": "___ you good at music last year? 用 be 的过去式。",
+          "answer": "Were",
+          "hint": "you 用 were，she 用 was。",
+          "level": 3
+        },
+        {
+          "id": "b11-1",
+          "kind": "word",
+          "text": "She ___ shy last year. 用 be 的过去式。",
+          "answer": "was",
+          "hint": "you 用 were，she 用 was。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-012",
+      "name": "U2 过去的行动",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-049",
+        "xc-051"
+      ],
+      "questions": [
+        {
+          "id": "b12-0",
+          "kind": "word",
+          "text": "He ___ (ask) a question yesterday.",
+          "answer": "asked",
+          "hint": "规则动词过去式通常加 ed。",
+          "level": 1
+        },
+        {
+          "id": "b12-1",
+          "kind": "word",
+          "text": "We ___ (visit) Xuchang last year.",
+          "answer": "visited",
+          "hint": "规则动词过去式通常加 ed。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-013",
+      "name": "U3 鼓励与坚持",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-012"
+      ],
+      "questions": [
+        {
+          "id": "b13-0",
+          "kind": "word",
+          "text": "Never give ___! 补全“放弃”。",
+          "answer": "up",
+          "hint": "give up 表示放弃。try 的过去式变 y 为 i 再加 ed。",
+          "level": 2
+        },
+        {
+          "id": "b13-1",
+          "kind": "word",
+          "text": "I ___ (try) again yesterday.",
+          "answer": "tried",
+          "hint": "give up 表示放弃。try 的过去式变 y 为 i 再加 ed。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-014",
+      "name": "U4 喜爱的作家",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-047"
+      ],
+      "questions": [
+        {
+          "id": "b14-0",
+          "kind": "word",
+          "text": "用 write 的名词形式填空。He is a ___.",
+          "answer": "writer",
+          "hint": "注意职业词和姓名的写法。",
+          "level": 3
+        },
+        {
+          "id": "b14-1",
+          "kind": "manual",
+          "text": "翻译“我最喜欢的作家是鲁迅。”",
+          "answer": "My favourite writer is Lu Xun. 也接受 favorite 等正确表达。",
+          "hint": "注意职业词和姓名的写法。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-015",
+      "name": "U5 询问原因",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-050"
+      ],
+      "questions": [
+        {
+          "id": "b15-0",
+          "kind": "word",
+          "text": "___ did you go there? Because I was curious.",
+          "answer": "Why",
+          "hint": "why 用来提问原因，because 引出理由。",
+          "level": 1
+        },
+        {
+          "id": "b15-1",
+          "kind": "manual",
+          "text": "用 because 合成一句。I like her. She is kind.",
+          "answer": "I like her because she is kind. 意思完整且语法正确即可。",
+          "hint": "why 用来提问原因，because 引出理由。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-016",
+      "name": "U6 人物事迹",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-012"
+      ],
+      "questions": [
+        {
+          "id": "b16-0",
+          "kind": "word",
+          "text": "She ___ (help) me yesterday.",
+          "answer": "helped",
+          "hint": "did 后用动词原形。",
+          "level": 2
+        },
+        {
+          "id": "b16-1",
+          "kind": "word",
+          "text": "Did he ___ (read) the book yesterday?",
+          "answer": "read",
+          "hint": "did 后用动词原形。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-017",
+      "name": "U7 健康",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-048"
+      ],
+      "questions": [
+        {
+          "id": "b17-0",
+          "kind": "word",
+          "text": "Running is good ___ us. 填介词。",
+          "answer": "for",
+          "hint": "be good for 表示对……有益。",
+          "level": 3
+        },
+        {
+          "id": "b17-1",
+          "kind": "manual",
+          "text": "用英文写一句运动对健康有益。",
+          "answer": "Exercise is good for our health. 表意准确且句子完整即可。",
+          "hint": "be good for 表示对……有益。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-018",
+      "name": "U8 水资源",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-049"
+      ],
+      "questions": [
+        {
+          "id": "b18-0",
+          "kind": "word",
+          "text": "用 save 或 waste 填空。We turn off taps to ___ water.",
+          "answer": "save",
+          "hint": "建议可以用动词原形开头。",
+          "level": 1
+        },
+        {
+          "id": "b18-1",
+          "kind": "manual",
+          "text": "用英文提出一条节水建议。",
+          "answer": "Turn off the tap after washing your hands. 动作具体、表达正确即可。",
+          "hint": "建议可以用动词原形开头。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-019",
+      "name": "U9 树的作用",
+      "subject": "英语",
+      "scope": "六上",
+      "parents": [
+        "xc-032"
+      ],
+      "questions": [
+        {
+          "id": "b19-0",
+          "kind": "word",
+          "text": "Trees ___ (give) us shade.",
+          "answer": "give",
+          "hint": "复数主语一般现在时用动词原形。",
+          "level": 2
+        },
+        {
+          "id": "b19-1",
+          "kind": "manual",
+          "text": "What do trees do for us? 用完整句子回答。",
+          "answer": "They give us shade. 写出一项合理作用即可。",
+          "hint": "复数主语一般现在时用动词原形。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-020",
+      "name": "数与估算",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b20-0",
+          "kind": "number",
+          "text": "4962 四舍五入到百位。",
+          "answer": "5000",
+          "hint": "看需要保留的下一位。",
+          "level": 3
+        },
+        {
+          "id": "b20-1",
+          "kind": "number",
+          "text": "67120 四舍五入到千位。",
+          "answer": "67000",
+          "hint": "看需要保留的下一位。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-021",
+      "name": "运算律",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b21-0",
+          "kind": "number",
+          "text": "25 × 46 × 4 等于多少？",
+          "answer": "4600",
+          "hint": "先凑 100，或使用分配律。",
+          "level": 1
+        },
+        {
+          "id": "b21-1",
+          "kind": "number",
+          "text": "101 × 37 等于多少？",
+          "answer": "3737",
+          "hint": "先凑 100，或使用分配律。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-022",
+      "name": "单位换算",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-044"
+      ],
+      "questions": [
+        {
+          "id": "b22-0",
+          "kind": "number",
+          "text": "1.25 千米等于几米？",
+          "answer": "1250",
+          "hint": "长度和面积的进率有区别。",
+          "level": 2
+        },
+        {
+          "id": "b22-1",
+          "kind": "number",
+          "text": "205 平方分米等于几平方米？",
+          "answer": "2.05",
+          "hint": "长度和面积的进率有区别。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-023",
+      "name": "因数与倍数",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b23-0",
+          "kind": "number",
+          "text": "18 和 24 的最大公因数是多少？",
+          "answer": "6",
+          "hint": "同时重复的问题找最小公倍数。",
+          "level": 3
+        },
+        {
+          "id": "b23-1",
+          "kind": "number",
+          "text": "两灯每 9 秒和 12 秒闪一次。同时闪后多少秒首次再同时闪？",
+          "answer": "36",
+          "hint": "同时重复的问题找最小公倍数。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-024",
+      "name": "分数运算",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-042"
+      ],
+      "questions": [
+        {
+          "id": "b24-0",
+          "kind": "number",
+          "text": "计算 2/3 + 1/6。",
+          "answer": "5/6",
+          "hint": "先通分，分母不变。",
+          "level": 1
+        },
+        {
+          "id": "b24-1",
+          "kind": "number",
+          "text": "计算 7/8 − 1/4。",
+          "answer": "5/8",
+          "hint": "先通分，分母不变。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-025",
+      "name": "百分数应用",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-007"
+      ],
+      "questions": [
+        {
+          "id": "b25-0",
+          "kind": "number",
+          "text": "定价 90 元，打七折卖几元？",
+          "answer": "63",
+          "hint": "看清剩余或增加后的比例。",
+          "level": 2
+        },
+        {
+          "id": "b25-1",
+          "kind": "number",
+          "text": "600 人增加 15% 后有几人？",
+          "answer": "690",
+          "hint": "看清剩余或增加后的比例。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-026",
+      "name": "图形测量",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-045"
+      ],
+      "questions": [
+        {
+          "id": "b26-0",
+          "kind": "number",
+          "text": "长方形周长 26 米，长 8 米，面积几平方米？",
+          "answer": "40",
+          "hint": "长方形先求宽，三角形底乘高除以二。",
+          "level": 3
+        },
+        {
+          "id": "b26-1",
+          "kind": "number",
+          "text": "三角形底 14 米，高 9 米，面积几平方米？",
+          "answer": "63",
+          "hint": "长方形先求宽，三角形底乘高除以二。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-027",
+      "name": "体积",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-045"
+      ],
+      "questions": [
+        {
+          "id": "b27-0",
+          "kind": "number",
+          "text": "棱长 5 厘米的正方体体积几立方厘米？",
+          "answer": "125",
+          "hint": "长宽高相乘，1 立方分米等于 1 升。",
+          "level": 1
+        },
+        {
+          "id": "b27-1",
+          "kind": "number",
+          "text": "水箱内长宽高分别 6、5、3 分米，最多装几升？",
+          "answer": "90",
+          "hint": "长宽高相乘，1 立方分米等于 1 升。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-028",
+      "name": "统计",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-041"
+      ],
+      "questions": [
+        {
+          "id": "b28-0",
+          "kind": "number",
+          "text": "三天读书 20、28、33 页，平均每天几页？",
+          "answer": "27",
+          "hint": "总数和平均数之间用天数换算。",
+          "level": 2
+        },
+        {
+          "id": "b28-1",
+          "kind": "number",
+          "text": "五天平均每天读 16 页，前四天共读 62 页，第五天读几页？",
+          "answer": "18",
+          "hint": "总数和平均数之间用天数换算。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-029",
+      "name": "行程",
+      "subject": "数学",
+      "scope": "综合",
+      "parents": [
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b29-0",
+          "kind": "number",
+          "text": "每小时行 16 千米，45 分钟行几千米？",
+          "answer": "12",
+          "hint": "统一单位，相向而行用速度和。",
+          "level": 3
+        },
+        {
+          "id": "b29-1",
+          "kind": "number",
+          "text": "两人相距 42 千米，同时相向而行，时速分别为 3 和 4 千米。几小时相遇？",
+          "answer": "6",
+          "hint": "统一单位，相向而行用速度和。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-030",
+      "name": "名词复数",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b30-0",
+          "kind": "word",
+          "text": "Two ___ (child) are playing.",
+          "answer": "children",
+          "hint": "child 不规则变化，bus 加 es。",
+          "level": 1
+        },
+        {
+          "id": "b30-1",
+          "kind": "word",
+          "text": "There are five ___ (bus).",
+          "answer": "buses",
+          "hint": "child 不规则变化，bus 加 es。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-031",
+      "name": "代词",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-047"
+      ],
+      "questions": [
+        {
+          "id": "b31-0",
+          "kind": "word",
+          "text": "Tom is here. ___ is happy. 用人称代词。",
+          "answer": "He",
+          "hint": "主语用主格，名词前用形容词性物主代词。",
+          "level": 2
+        },
+        {
+          "id": "b31-1",
+          "kind": "word",
+          "text": "Amy likes ___ (she) new bag.",
+          "answer": "her",
+          "hint": "主语用主格，名词前用形容词性物主代词。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-032",
+      "name": "一般现在时",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-049"
+      ],
+      "questions": [
+        {
+          "id": "b32-0",
+          "kind": "word",
+          "text": "Tom ___ (walk) to school every day.",
+          "answer": "walks",
+          "hint": "注意第三人称单数。",
+          "level": 3
+        },
+        {
+          "id": "b32-1",
+          "kind": "word",
+          "text": "___ she play chess every week? 填助动词。",
+          "answer": "Does",
+          "hint": "注意第三人称单数。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-033",
+      "name": "现在进行时",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-048"
+      ],
+      "questions": [
+        {
+          "id": "b33-0",
+          "kind": "word",
+          "text": "Look! Ben ___ (run).",
+          "answer": "is running",
+          "hint": "用 be 加动词 ing。",
+          "level": 1
+        },
+        {
+          "id": "b33-1",
+          "kind": "word",
+          "text": "Listen! They ___ (sing).",
+          "answer": "are singing",
+          "hint": "用 be 加动词 ing。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-034",
+      "name": "一般过去时",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-051",
+        "xc-049"
+      ],
+      "questions": [
+        {
+          "id": "b34-0",
+          "kind": "word",
+          "text": "We ___ (go) home yesterday.",
+          "answer": "went",
+          "hint": "不规则动词需单独记忆。",
+          "level": 2
+        },
+        {
+          "id": "b34-1",
+          "kind": "word",
+          "text": "I ___ (eat) an apple yesterday.",
+          "answer": "ate",
+          "hint": "不规则动词需单独记忆。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-035",
+      "name": "介词",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b35-0",
+          "kind": "word",
+          "text": "We meet ___ Friday. 填时间介词。",
+          "answer": "on",
+          "hint": "具体某天用 on，钟点用 at。",
+          "level": 3
+        },
+        {
+          "id": "b35-1",
+          "kind": "word",
+          "text": "I get up ___ six. 填时间介词。",
+          "answer": "at",
+          "hint": "具体某天用 on，钟点用 at。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-036",
+      "name": "情境交际",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-050"
+      ],
+      "questions": [
+        {
+          "id": "b36-0",
+          "kind": "manual",
+          "text": "用英文礼貌地借一把尺子。",
+          "answer": "May I borrow your ruler? 物品正确、请求礼貌即可。",
+          "hint": "先明确交际目的。",
+          "level": 1
+        },
+        {
+          "id": "b36-1",
+          "kind": "manual",
+          "text": "用英文问去图书馆的路。",
+          "answer": "Excuse me, how do I get to the library? 地点清楚、问法正确即可。",
+          "hint": "先明确交际目的。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-037",
+      "name": "阅读细节",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-050"
+      ],
+      "questions": [
+        {
+          "id": "b37-0",
+          "kind": "word",
+          "text": "Lily reads on Monday and swims on Friday. Which day does she swim? 只填星期名。",
+          "answer": "Friday",
+          "hint": "定位题干中的动作或名词。",
+          "level": 2
+        },
+        {
+          "id": "b37-1",
+          "kind": "word",
+          "text": "Tom has four books and six pens. How many books does he have? 用英文单词。",
+          "answer": "four",
+          "hint": "定位题干中的动作或名词。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-038",
+      "name": "阅读推断",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-037"
+      ],
+      "questions": [
+        {
+          "id": "b38-0",
+          "kind": "word",
+          "text": "Ben wears a thick coat and gloves. Is it probably hot or cold? 只填一个词。",
+          "answer": "cold",
+          "hint": "根据场景中的线索选择。",
+          "level": 3
+        },
+        {
+          "id": "b38-1",
+          "kind": "word",
+          "text": "Mia puts up her umbrella as rain begins. Is it sunny or rainy? 只填一个词。",
+          "answer": "rainy",
+          "hint": "根据场景中的线索选择。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-039",
+      "name": "写作",
+      "subject": "英语",
+      "scope": "综合",
+      "parents": [
+        "xc-034"
+      ],
+      "questions": [
+        {
+          "id": "b39-0",
+          "kind": "manual",
+          "text": "用两句英文写周末经常做的两件事。",
+          "answer": "I read on Saturdays. I swim on Sundays. 两句完整，活动和时态合适即可。",
+          "hint": "先确定时间，再检查动词。",
+          "level": 1
+        },
+        {
+          "id": "b39-1",
+          "kind": "manual",
+          "text": "用两句英文写昨天做的两件事。",
+          "answer": "I walked home. I played chess. 核对两个动作和过去时。",
+          "hint": "先确定时间，再检查动词。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-040",
+      "name": "三年级 · 乘除互逆",
+      "subject": "数学",
+      "scope": "基础",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b40-0",
+          "kind": "number",
+          "text": "7 × 8 等于多少？",
+          "answer": "56",
+          "hint": "用乘法口诀检查除法。",
+          "level": 2
+        },
+        {
+          "id": "b40-1",
+          "kind": "number",
+          "text": "72 ÷ 9 等于多少？",
+          "answer": "8",
+          "hint": "用乘法口诀检查除法。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-041",
+      "name": "四年级 · 平均数",
+      "subject": "数学",
+      "scope": "基础",
+      "parents": [
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b41-0",
+          "kind": "number",
+          "text": "三个数 5、7、9 的平均数是多少？",
+          "answer": "7",
+          "hint": "总数除以份数。",
+          "level": 3
+        },
+        {
+          "id": "b41-1",
+          "kind": "number",
+          "text": "两次数量分别是 15、21，平均数是多少？",
+          "answer": "18",
+          "hint": "总数除以份数。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-042",
+      "name": "五年级 · 分数意义",
+      "subject": "数学",
+      "scope": "基础",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b42-0",
+          "kind": "number",
+          "text": "把蛋糕平均切成 8 块，取走 3 块，占整个蛋糕的几分之几？",
+          "answer": "3/8",
+          "hint": "分母记总份数，分子记取的份数。",
+          "level": 1
+        },
+        {
+          "id": "b42-1",
+          "kind": "number",
+          "text": "把长带平均剪成 7 段，2 段占全长的几分之几？",
+          "answer": "2/7",
+          "hint": "分母记总份数，分子记取的份数。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-043",
+      "name": "五年级 · 小数乘法",
+      "subject": "数学",
+      "scope": "基础",
+      "parents": [
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b43-0",
+          "kind": "number",
+          "text": "0.4 × 6 等于多少？",
+          "answer": "2.4",
+          "hint": "先按整数乘，末尾按原有小数位数点小数点。",
+          "level": 2
+        },
+        {
+          "id": "b43-1",
+          "kind": "number",
+          "text": "1.25 × 8 等于多少？",
+          "answer": "10",
+          "hint": "先按整数乘，末尾按原有小数位数点小数点。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-044",
+      "name": "三年级 · 长度单位",
+      "subject": "数学",
+      "scope": "基础",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b44-0",
+          "kind": "number",
+          "text": "3 米等于多少厘米？",
+          "answer": "300",
+          "hint": "米到厘米乘 100，千米到米乘 1000。",
+          "level": 3
+        },
+        {
+          "id": "b44-1",
+          "kind": "number",
+          "text": "4 千米等于多少米？",
+          "answer": "4000",
+          "hint": "米到厘米乘 100，千米到米乘 1000。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-045",
+      "name": "三年级 · 面积",
+      "subject": "数学",
+      "scope": "基础",
+      "parents": [
+        "xc-040"
+      ],
+      "questions": [
+        {
+          "id": "b45-0",
+          "kind": "number",
+          "text": "长 6 宽 2 的长方形面积是多少？",
+          "answer": "12",
+          "hint": "长乘宽，正方形的长宽相等。",
+          "level": 1
+        },
+        {
+          "id": "b45-1",
+          "kind": "number",
+          "text": "边长 5 的正方形面积是多少？",
+          "answer": "25",
+          "hint": "长乘宽，正方形的长宽相等。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-046",
+      "name": "四年级 · 方位",
+      "subject": "数学",
+      "scope": "基础",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b46-0",
+          "kind": "word",
+          "text": "面向北方，右手指向哪边？只写一个字。",
+          "answer": "东",
+          "hint": "在纸上画出上北下南、左西右东。",
+          "level": 2
+        },
+        {
+          "id": "b46-1",
+          "kind": "word",
+          "text": "面向东方，左手指向哪边？只写一个字。",
+          "answer": "北",
+          "hint": "在纸上画出上北下南、左西右东。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-047",
+      "name": "三年级 · 英语人称",
+      "subject": "英语",
+      "scope": "基础",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b47-0",
+          "kind": "word",
+          "text": "用英文人称代词填空。___ am Mike.",
+          "answer": "I",
+          "hint": "am 搭配 I，指代男孩用 he。",
+          "level": 3
+        },
+        {
+          "id": "b47-1",
+          "kind": "word",
+          "text": "Tom is a boy. ___ is nine.",
+          "answer": "He",
+          "hint": "am 搭配 I，指代男孩用 he。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-048",
+      "name": "四年级 · be 动词",
+      "subject": "英语",
+      "scope": "基础",
+      "parents": [
+        "xc-047"
+      ],
+      "questions": [
+        {
+          "id": "b48-0",
+          "kind": "word",
+          "text": "They ___ friends. 填 be 的现在时。",
+          "answer": "are",
+          "hint": "复数用 are，第三人称单数用 is。",
+          "level": 1
+        },
+        {
+          "id": "b48-1",
+          "kind": "word",
+          "text": "Amy ___ tall. 填 be 的现在时。",
+          "answer": "is",
+          "hint": "复数用 are，第三人称单数用 is。",
+          "level": 1
+        }
+      ]
+    },
+    {
+      "id": "xc-049",
+      "name": "五年级 · 日常动作",
+      "subject": "英语",
+      "scope": "基础",
+      "parents": [
+        "xc-047"
+      ],
+      "questions": [
+        {
+          "id": "b49-0",
+          "kind": "word",
+          "text": "用动词原形填空。I ___ (play) football after school.",
+          "answer": "play",
+          "hint": "I 和 we 作主语时，一般现在时常用原形。",
+          "level": 2
+        },
+        {
+          "id": "b49-1",
+          "kind": "word",
+          "text": "We ___ (walk) home every day.",
+          "answer": "walk",
+          "hint": "I 和 we 作主语时，一般现在时常用原形。",
+          "level": 2
+        }
+      ]
+    },
+    {
+      "id": "xc-050",
+      "name": "四年级 · 疑问词",
+      "subject": "英语",
+      "scope": "基础",
+      "parents": [
+        "xc-047"
+      ],
+      "questions": [
+        {
+          "id": "b50-0",
+          "kind": "word",
+          "text": "___ is he? He is my dad. 询问身份。",
+          "answer": "Who",
+          "hint": "who 问人，where 问地点。",
+          "level": 3
+        },
+        {
+          "id": "b50-1",
+          "kind": "word",
+          "text": "___ is the book? It is on the desk. 询问地点。",
+          "answer": "Where",
+          "hint": "who 问人，where 问地点。",
+          "level": 3
+        }
+      ]
+    },
+    {
+      "id": "xc-051",
+      "name": "五年级 · 时间词",
+      "subject": "英语",
+      "scope": "基础",
+      "parents": [],
+      "questions": [
+        {
+          "id": "b51-0",
+          "kind": "word",
+          "text": "用英文写出“昨天”。",
+          "answer": "yesterday",
+          "hint": "过去的时间词提示使用过去时。",
+          "level": 1
+        },
+        {
+          "id": "b51-1",
+          "kind": "word",
+          "text": "用英文写出“上周”。",
+          "answer": "last week",
+          "hint": "过去的时间词提示使用过去时。",
+          "level": 1
+        }
+      ]
+    }
+  ]
+}

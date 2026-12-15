@@ -1,0 +1,51 @@
+name: EduLoop verification
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y tesseract-ocr-eng tesseract-ocr-chi-sim tesseract-ocr fonts-noto-cjk
+          python3 -m pip install -r EduLoop/requirements.lock
+          python3 -m pip check
+      - name: Integrity, learning rules, offline retries and restart
+        run: bash ci/check.sh
+      - name: Verify Chinese OCR on a synthetic printed exercise
+        run: python3 ci/chinese.py
+      - name: Browser acceptance on portrait and landscape tablet viewports
+        run: |
+          python3 -m pip install playwright
+          python3 -m playwright install --with-deps chromium
+          python3 ci/tablet.py
+  container:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Build image and run isolated tests
+        working-directory: EduLoop
+        run: |
+          python3 deploy.py init --origin https://ci.example.invalid
+          python3 deploy.py test
+          docker compose -p educheck up -d --no-build --wait --wait-timeout 100
+          curl -fsS http://127.0.0.1:8791/readyz | python3 -c 'import sys,json; assert json.load(sys.stdin)=={"ready":True}'
+          docker compose -p educheck exec -T edu python manage.py status
