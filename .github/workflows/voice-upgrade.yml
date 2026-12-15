@@ -1,0 +1,29 @@
+name: RC1 voice migration
+on:
+  push:
+    branches: [main]
+    paths: ['ops/hy-voice.sh','ops/set-voice.py','.github/workflows/voice-upgrade.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  upgrade:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Exercise upgrade with synthetic configuration
+        run: |
+          sudo bash ops/ubuntu24.sh
+          sudo bash -s -- "$GITHUB_SHA" <<'SH'
+          set -eu
+          cd /opt/eduloop-rc1
+          sed -i 's|^ENGLISH_KEY=.*|ENGLISH_KEY=synthetic|; s|^ENGLISH_MODEL=.*|ENGLISH_MODEL=hy4-flash|; s|^ENGLISH_URL=.*|ENGLISH_URL=https://tokenhub.tencentmaas.com/v1/chat/completions|' EduLoop/.env
+          before=$(docker compose -p eduloop -f EduLoop/compose.yaml exec -T edu sha256sum /data/key)
+          git show "$1:ops/hy-voice.sh" > /root/voice-upgrade.sh
+          bash /root/voice-upgrade.sh "$1"
+          after=$(docker compose -p eduloop -f EduLoop/compose.yaml exec -T edu sha256sum /data/key)
+          test "$before" = "$after"
+          SH
