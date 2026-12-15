@@ -1,0 +1,22 @@
+name: Ubuntu 24.04 bootstrap rehearsal
+on:
+  push:
+    branches: [main]
+    paths: ['ops/ubuntu24.sh', '.github/workflows/ubuntu24.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Start local backend and repeat health checks on the disposable runner
+        run: |
+          bash -n ops/ubuntu24.sh
+          sudo bash ops/ubuntu24.sh
+          sudo bash ops/ubuntu24.sh
+          sudo stat -c '%a' /opt/eduloop-rc1/EduLoop/.env | grep -x 600
