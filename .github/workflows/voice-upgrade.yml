@@ -17,7 +17,7 @@ jobs:
       - name: Exercise upgrade with synthetic configuration
         run: |
           sudo bash ops/ubuntu24.sh
-          sudo bash -s -- "$GITHUB_SHA" <<'SH'
+          cat > "$RUNNER_TEMP/verify-upgrade.sh" <<'SH'
           set -eu
           cd /opt/eduloop-rc1
           sed -i 's|^ENGLISH_KEY=.*|ENGLISH_KEY=synthetic|; s|^ENGLISH_MODEL=.*|ENGLISH_MODEL=hy4-flash|; s|^ENGLISH_URL=.*|ENGLISH_URL=https://tokenhub.tencentmaas.com/v1/chat/completions|' EduLoop/.env
@@ -27,3 +27,5 @@ jobs:
           after=$(docker compose -p eduloop -f EduLoop/compose.yaml exec -T edu sha256sum /data/key)
           test "$before" = "$after"
           SH
+          sudo bash "$RUNNER_TEMP/verify-upgrade.sh" "$GITHUB_SHA" </dev/null
+          sudo grep -qx VOICE_MODEL=hy-asr-3.0 /opt/eduloop-rc1/EduLoop/.env
