@@ -36,6 +36,9 @@ def transcript(raw,mime):
     target=urlparse(url)
     if target.scheme!='https' and not (target.scheme=='http' and target.hostname in ('localhost','127.0.0.1','model','host.docker.internal')):
         raise ValueError('转写地址错误')
+    if hy_voice():
+        if mime!='audio/wav':raise ValueError('请刷新后重录')
+        return hy_transcript(raw,url)
     ext={'audio/webm':'webm','audio/mp4':'m4a','audio/ogg':'ogg'}[mime]
     headers={'Authorization':'Bearer '+os.environ['VOICE_KEY']} if os.getenv('VOICE_KEY') else {}
     with httpx.Client(timeout=httpx.Timeout(24,connect=4),trust_env=False,follow_redirects=False) as c:
@@ -45,3 +48,28 @@ def transcript(raw,mime):
         text=r.json()['text'].strip()
         if not text or len(text)>2000:raise ValueError('没有有效转写')
         return text
+
+HY_ASR_URL='https://tokenhub.tencentmaas.com/v1/tenlai/asrproxy/hy/sentence_recognition'
+
+def hy_voice():
+    return os.getenv('VOICE_MODEL')=='hy-asr-3.0'
+
+def hy_transcript(raw,url):
+    import base64,io,wave
+    if url!=HY_ASR_URL or not os.getenv('VOICE_KEY'):
+        raise ValueError('请检查腾讯云语音接口与密钥')
+    with wave.open(io.BytesIO(raw),'rb') as audio:
+        n=audio.getnframes()
+        if (audio.getnchannels(),audio.getsampwidth(),audio.getframerate())!=(1,2,16000) or not 0<n<=480000 or len(raw)!=44+2*n or len(audio.readframes(n))!=2*n:
+            raise ValueError('需要不超过30秒的单声道 WAV')
+    payload=dict(model='hy-asr-3.0',source_type=1,data_len=len(raw),
+                 voice_encode_format='wav',data=base64.b64encode(raw).decode('ascii'))
+    with httpx.Client(timeout=httpx.Timeout(24,connect=4),trust_env=False,follow_redirects=False) as client:
+        r=client.post(url,json=payload,headers={'Authorization':'Bearer '+os.environ['VOICE_KEY']})
+        r.raise_for_status()
+        result=r.json()
+    output=result['output']
+    text=output['text'].strip()
+    if result.get('error') or result.get('status',output.get('status'))!='completed' or not 0<len(text)<=2000:
+        raise ValueError('语音转写未完成')
+    return text

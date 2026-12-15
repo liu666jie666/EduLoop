@@ -70,6 +70,20 @@ def run(home):
                 child.locator('[data-action="back"]').tap()
                 child.locator('[data-action="tab:记录"]').tap()
                 expect(child.locator('[data-action^="show:"]')).to_have_count(1)
+                # Chromium produces WebM/Opus. Generate a tone locally, without microphone or cloud.
+                assert child.evaluate("""async () => {
+                    const ctx=new AudioContext(),osc=ctx.createOscillator(),dest=ctx.createMediaStreamDestination()
+                    osc.connect(dest);osc.start();await ctx.resume()
+                    const rec=new MediaRecorder(dest.stream),parts=[]
+                    rec.ondataavailable=e=>parts.push(e.data)
+                    const done=new Promise(resolve=>rec.onstop=resolve)
+                    rec.start();await new Promise(resolve=>setTimeout(resolve,500));rec.stop();await done
+                    osc.stop();await ctx.close()
+                    const blob=await voiceWav(new Blob(parts,{type:rec.mimeType}))
+                    const v=new DataView(await blob.arrayBuffer())
+                    return blob.type==='audio/wav' && v.getUint32(24,true)===16000 && v.getUint16(22,true)===1
+                      && v.getUint32(40,true)===blob.size-44 && blob.size>1000
+                }""")
                 assert not errors,errors
                 browser.close()
                 print('Portrait, landscape, parent approval, offline sync and one submission passed')

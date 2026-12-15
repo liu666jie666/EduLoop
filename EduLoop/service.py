@@ -517,7 +517,7 @@ def handle(db,action,b,role,now):
             if qid.startswith('input-'):
                 q=from_input(db,qid)
                 wrong[qid]=dict(text=q['text'],node=q['node'],diagnosis=q['hint'])
-        result=dict(voice=consented(db,'VOICE'),quality=quality,packVersion=pack['version'],diagnostics=diagnosis_view(events,nodes,st,paths),authorized=allowed,policy=os.getenv('REVIEW_POLICY','human'),role=role,now=now,date=day,config=cfg,usage=[count,seconds],rest=rest(now,cfg),pending=list(pending),
+        result=dict(voiceWav=models.hy_voice(),voice=consented(db,'VOICE'),quality=quality,packVersion=pack['version'],diagnostics=diagnosis_view(events,nodes,st,paths),authorized=allowed,policy=os.getenv('REVIEW_POLICY','human'),role=role,now=now,date=day,config=cfg,usage=[count,seconds],rest=rest(now,cfg),pending=list(pending),
             nodes=[dict(id=k,name=n['name'],extension=n.get('extension'),goal=n.get('goal'),unit=n.get('unit'),textbook=n.get('textbook'),eligible=eligible(k,book),questionCount=len(n['questions']),subject=n['subject'],scope=n['scope'],parents=n['parents'],**st[k],blocks=blocked(k,st,paths)) for k,n in nodes.items()],
             tasks=[dict(node=t['node'],level=(questions.get(t['qid']) or from_input(db,t['qid']))['level'],variant=t['qid'].startswith('var-'),mode=t['mode'],rank=t['rank']) for t in tasks],
             run=exposed(running),wrong=list(wrong.values()),report=reports(papers),scenes=dialogue.prompts(),chats={k:one(db,'chat',day if k=='yesterday' else day+'-'+k,{}) for k in dialogue.SCENES},
@@ -788,8 +788,8 @@ def api(action:str,b:dict,request:Request):
             if action=='photo':return ocr(b)
             raw=base64.b64decode(required(b,'audio',4200000),validate=True)
             mime=required(b,'mime',60).split(';')[0]
-            must(16<len(raw)<=3*1024*1024 and mime in ('audio/webm','audio/mp4','audio/ogg'),'音频格式或大小无效')
-            valid={'audio/webm':raw.startswith(bytes.fromhex('1a45dfa3')),'audio/mp4':raw[4:8]==b'ftyp','audio/ogg':raw.startswith(b'OggS')}
+            must(16<len(raw)<=3*1024*1024 and mime in (('audio/wav',) if models.hy_voice() else ('audio/webm','audio/mp4','audio/ogg')),'音频格式或大小无效')
+            valid={'audio/wav':raw[:4]==b'RIFF' and raw[8:12]==b'WAVE','audio/webm':raw.startswith(bytes.fromhex('1a45dfa3')),'audio/mp4':raw[4:8]==b'ftyp','audio/ogg':raw.startswith(b'OggS')}
             must(valid[mime],'不支持的录音容器，请使用文字')
             return {'text':models.transcript(raw,mime)}
         except HTTPException:raise

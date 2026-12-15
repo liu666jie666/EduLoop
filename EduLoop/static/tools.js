@@ -108,7 +108,10 @@ async function voiceAction(cmd){
  if(cmd==='stopVoice'){if(voiceSession?.rec.state==='recording')voiceSession.rec.stop();return}
  if(cmd==='transcribe'){
  let s=voiceSession;if(!s?.clip)throw Error('请先录音')
- let r=await api('transcribe',{audio:await readFile(s.clip),mime:s.clip.type})
+ let clip=S.voiceWav?await voiceWav(s.clip):s.clip
+ let audio=await readFile(clip)
+ if(voiceSession!==s)return
+ let r=await api('transcribe',{audio,mime:clip.type})
  if(voiceSession===s){$('text').value=(V('text')+' '+r.text).trim();discardVoice();notify('请核对转写内容，修改后再发送。')}
  return
  }
@@ -257,4 +260,24 @@ function weeklyReviewPanel(){
  if(!r)return ''
  return '<article><small>上周发布核查 · '+E(r.start)+' 起</small><h3>'+r.papers+' 轮 · '+r.tasks+' 项任务</h3><p>'+
  (r.issues.length?r.issues.map(x=>E(x.reason)+' '+B('查看作答','show:'+x.paper)).join('<br>'):r.tasks?'已核对原审核记录和题号。':'上周没有发布记录。')+'</p></article>'
+}
+
+async function voiceWav(clip){
+ const rate=16000
+ const ctx=new OfflineAudioContext(1,1,rate)
+ const decoded=await ctx.decodeAudioData(await clip.arrayBuffer())
+ const frames=Math.min(rate*30,decoded.length)
+ if(!frames||decoded.length>rate*31)throw Error('录音长度异常，请重新录制')
+ const bytes=new ArrayBuffer(44+2*frames),v=new DataView(bytes)
+ const tag=(at,s)=>[...s].forEach((c,i)=>v.setUint8(at+i,c.charCodeAt(0)))
+ tag(0,'RIFF');v.setUint32(4,bytes.byteLength-8,true);tag(8,'WAVEfmt ')
+ v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true)
+ v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);v.setUint16(32,2,true)
+ v.setUint16(34,16,true);tag(36,'data');v.setUint32(40,frames*2,true)
+ const channels=Array.from({length:decoded.numberOfChannels},(_,i)=>decoded.getChannelData(i))
+ for(let i=0;i<frames;i++){
+   const sample=channels.reduce((total,ch)=>total+ch[i],0)/channels.length
+   v.setInt16(44+2*i,Math.round(Math.max(-1,Math.min(1,sample))*32767),true)
+ }
+ return new Blob([bytes],{type:'audio/wav'})
 }
