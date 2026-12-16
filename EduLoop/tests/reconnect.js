@@ -1,7 +1,7 @@
 const vm=require('vm'),fs=require('fs'),assert=require('assert'),crypto=require('crypto').webcrypto
 let widgets={},drafts=new Map(),listeners={},timer
 let ctx={document:{hidden:false,getElementById:id=>widgets[id]??={},addEventListener:(k,f)=>listeners[k]=f},window:{addEventListener:(k,f)=>listeners[k]=f},crypto,localStorage:{getItem:k=>drafts.get(k),setItem:(k,v)=>drafts.set(k,v),removeItem:k=>drafts.delete(k)},sessionStorage:{setItem(){},getItem(){},removeItem(){}},navigator:{onLine:true},setInterval:f=>timer=f,setTimeout(){},clearTimeout(){},assert,console,confirm:()=>true,listeners,drafts,runTick:()=>timer()}
-const src=fs.readFileSync('static/tools.js','utf8')+'\n'+fs.readFileSync('static/app.js','utf8').split('refresh().catch(e=>{login()')[0]
+const src=fs.readFileSync('static/tools.js','utf8')+'\n'+fs.readFileSync('static/app.js','utf8').split('// Bootstrap')[0]
 vm.runInNewContext(src+`
 ;(async()=>{
 S={role:'student'}

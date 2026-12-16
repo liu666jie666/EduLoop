@@ -310,7 +310,7 @@ async function act(cmd,k){
 document.addEventListener('click',async e=>{
  let a=e.target.dataset.action;if(!a||busy)return
  busy=true;notify('')
- try{await act(...a.split(':'))}catch(err){notify(err.message)}finally{busy=false}
+ try{if(a==='retryStart')await startPage();else await act(...a.split(':'))}catch(err){notify(err.message)}finally{busy=false}
 })
 setInterval(async()=>{
  if(tab!=='答题'||!paper||paper.status!=='作答中'||!$('clock'))return
@@ -344,6 +344,7 @@ async function reconnect(){
 }
 window.addEventListener('offline',()=>notify('网络已断开。未同步的草稿只保存在本机，尚未确认交卷。'))
 window.addEventListener('online',()=>{
+ if(S===undefined&&startAttempt)return startPage()
  if($('msg')?.textContent?.startsWith('网络已断开'))notify('网络已连接，正在检查待同步的内容。')
  if(!dirty&&!pendingSubmit){if($('msg')?.textContent?.startsWith('网络已连接'))notify('');return}
  return reconnect()
@@ -396,4 +397,21 @@ function qualityPanel(){
  const ratio=(n,m)=>m?n+' / '+m+'（'+Math.round(100*n/m)+'%）':'暂无样本'
  return '<h2>本周复核</h2><p>按周一零点的状态确定样本。抽检使用满 7 天的绿色节点，未测不计错。</p><div class="grid">'+Object.entries(S.quality).map(([subject,v])=>'<article><small>'+subject+'</small><h3>前置脱红　'+ratio(v.resolved,v.opening)+'</h3><p>其中转绿 '+v.turnedGreen+'　新变红 '+v.new+'　当前红色 '+v.remaining+'</p><h3>绿色复测　'+ratio(v.passed,v.tested)+'</h3><p>抽取 '+v.sample.length+'　未取得有效结果 '+(v.sample.length-v.tested)+'</p><small>'+E(v.sample.map(name).join('、'))+'</small><p>'+(v.low?'低于 80%，请复核掌握条件。':v.tested<5?'不足 5 项，仅作记录。':'')+'</p></article>').join('')+'</div>'
 }
-refresh().catch(e=>{login();if(e.message!=='请重新登录')notify(e.message)})
+let starting=false,startTimer,startAttempt=0
+async function startPage(){
+ if(starting||S!==undefined)return
+ starting=true
+ clearTimeout(startTimer)
+ notify('')
+ $('app').innerHTML='<article>正在读取学习状态…</article>'
+ try{await refresh()}
+ catch(e){
+  if(S!==undefined){notify('学习页面显示异常，请重新加载页面。');return}
+  if(e.message==='请重新登录'){login();return}
+  const delay=e.temporary?[2,5,10,20][startAttempt++]:0
+  $('app').innerHTML='<article><h2>暂时无法读取学习状态</h2><p>'+E(e.message)+'</p><p>'+(delay?delay+' 秒后自动重试。':'请检查网络后重试。')+'</p>'+B('立即重试','retryStart',true)+'</article>'
+  if(delay)startTimer=setTimeout(startPage,delay*1000)
+ }finally{starting=false}
+}
+// Bootstrap
+startPage()

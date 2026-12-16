@@ -2,7 +2,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert')
 const ctx={window:{addEventListener(){}},console,assert,setInterval(){},data:JSON.parse(fs.readFileSync(process.argv[2],'utf8'))}
 const widgets={}
 ctx.document={getElementById:id=>widgets[id]??={},addEventListener(){}}
-const src=fs.readFileSync('static/tools.js','utf8')+'\n'+fs.readFileSync('static/app.js','utf8').split('refresh().catch(e=>{login()')[0]
+const src=fs.readFileSync('static/tools.js','utf8')+'\n'+fs.readFileSync('static/app.js','utf8').split('// Bootstrap')[0]
 vm.runInNewContext(src+`
 S=data;mapped=Object.fromEntries(S.nodes.map(x=>[x.id,x]))
 for(const name of ['学习','课程','复核','图谱','英语','错题','记录','管理','课程包','家庭','收题']){tab=name;render();assert($('app').innerHTML.length>10,name)}
