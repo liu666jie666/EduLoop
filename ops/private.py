@@ -24,9 +24,8 @@ def write(path,s,mode=0o600):
     os.replace(f.name,path)
 def public(key):return run('wg','pubkey',data=key+'\n')
 def server_text(config):
-    rules=['INPUT ! -i lo -d '+IP+' -j DROP','INPUT -i %i -j DROP','INPUT -i %i -d '+IP+' -p tcp -m multiport --dports 8443,8081 -j ACCEPT','FORWARD -i %i -j DROP']
+    rules=['INPUT ! -i %i -d '+IP+' ! -s '+IP+' -j DROP','INPUT -i %i -j DROP','INPUT -i %i -d '+IP+' -p tcp -m multiport --dports 8443,8081 -j ACCEPT','FORWARD -i %i -j DROP']
     lines=['[Interface]','Address = '+IP+'/24','ListenPort = 51820','PrivateKey = '+config['key']]
-    rules[0]='INPUT ! -i %i -d '+IP+' ! -s '+IP+' -j DROP'
     for r in rules:lines.append('PreUp = iptables -w -I '+r)
     for r in reversed(rules):lines.append('PostDown = iptables -w -D '+r+' || true')
     for p in config['peers'].values():
@@ -45,9 +44,9 @@ def check():
         if CA.exists() and subprocess.run(['curl','-fs','--max-time','2','--noproxy','*','--cacert',str(CA),SITE+'/readyz'],stdout=subprocess.PIPE).stdout.strip()==b'{"ready":true}':break
         time.sleep(1)
     else:raise SystemExit('未就绪，请检查 journalctl -u eduloop-net 和原容器状态')
-    public_dir=STATE/'public'
+    public_dir=Path('/etc/eduloop-net-public')
     public_dir.mkdir(exist_ok=True)
-    shutil.chown(public_dir,user=STATE.stat().st_uid,group=STATE.stat().st_gid)
+    public_dir.chmod(0o755)
     write(public_dir/'root.crt',CA.read_text(),0o644)
     print('EDU_PRIVATE_OK',SITE)
     print(run('openssl','x509','-in',CA,'-noout','-fingerprint','-sha256'))
@@ -93,7 +92,7 @@ http://10.66.66.1:8081 {
     bind 10.66.66.1
     handle /root.crt {
         header Content-Type application/x-x509-ca-cert
-        root * /var/lib/eduloop-net/public
+        root * /etc/eduloop-net-public
         file_server
     }
     respond 404

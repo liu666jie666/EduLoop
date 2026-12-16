@@ -12,6 +12,13 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
+      - name: Use Ubuntu package indexes on the disposable runner
+        run: |
+          if test -f /etc/apt/sources.list.d/ubuntu.sources; then
+            sudo mkdir /run/edu-apt
+            sudo cp /etc/apt/sources.list.d/ubuntu.sources /run/edu-apt/
+            echo 'Dir::Etc::sourceparts "/run/edu-apt";' | sudo tee /etc/apt/apt.conf.d/99edu-index
+          fi
         with:
           persist-credentials: false
       - run: |
@@ -23,6 +30,13 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+      - name: Use Ubuntu package indexes on the disposable runner
+        run: |
+          if test -f /etc/apt/sources.list.d/ubuntu.sources; then
+            sudo mkdir /run/edu-apt
+            sudo cp /etc/apt/sources.list.d/ubuntu.sources /run/edu-apt/
+            echo 'Dir::Etc::sourceparts "/run/edu-apt";' | sudo tee /etc/apt/apt.conf.d/99edu-index
+          fi
         with:
           persist-credentials: false
       - uses: actions/setup-python@v6

@@ -4,7 +4,7 @@ import os,sys,tempfile,secrets,socket,threading,time
 from playwright.sync_api import sync_playwright,expect
 import uvicorn
 
-def run(home):
+def run(home,engine='chromium',width=768,height=1024,mobile=False):
     passwords={r:secrets.token_urlsafe(22) for r in ('student','parent')}
     os.environ.update(EDU_HOME=home,COOKIE_SECURE='0',PUBLIC_ORIGIN='',REVIEW_POLICY='human',
                       PARENT_PASSWORD=passwords['parent'],STUDENT_PASSWORD=passwords['student'])
@@ -23,10 +23,10 @@ def run(home):
                 time.sleep(.05)
             assert server.started
             with sync_playwright() as pw:
-                browser=pw.chromium.launch()
+                browser=getattr(pw,engine).launch()
                 errors=[]
                 def login(role):
-                    ctx=browser.new_context(viewport=dict(width=768,height=1024),has_touch=True)
+                    ctx=browser.new_context(viewport=dict(width=width,height=height),has_touch=True,is_mobile=mobile)
                     page=ctx.new_page()
                     page.on('pageerror',lambda e:errors.append(str(e)))
                     page.on('dialog',lambda dialog:dialog.accept())
@@ -51,7 +51,7 @@ def run(home):
                 child.locator('[data-action="pick"]').tap()
                 answer=child.locator('#answer')
                 answer.wait_for()
-                for w,h in [(768,1024),(1024,768)]:
+                for w,h in [(width,height),(height,width)]:
                     child.set_viewport_size(dict(width=w,height=h))
                     assert child.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     target=child.locator('[data-action="submit"]').bounding_box()
@@ -70,20 +70,21 @@ def run(home):
                 child.locator('[data-action="back"]').tap()
                 child.locator('[data-action="tab:记录"]').tap()
                 expect(child.locator('[data-action^="show:"]')).to_have_count(1)
-                # Chromium produces WebM/Opus. Generate a tone locally, without microphone or cloud.
-                assert child.evaluate("""async () => {
-                    const ctx=new AudioContext(),osc=ctx.createOscillator(),dest=ctx.createMediaStreamDestination()
-                    osc.connect(dest);osc.start();await ctx.resume()
-                    const rec=new MediaRecorder(dest.stream),parts=[]
-                    rec.ondataavailable=e=>parts.push(e.data)
-                    const done=new Promise(resolve=>rec.onstop=resolve)
-                    rec.start();await new Promise(resolve=>setTimeout(resolve,500));rec.stop();await done
-                    osc.stop();await ctx.close()
-                    const blob=await voiceWav(new Blob(parts,{type:rec.mimeType}))
-                    const v=new DataView(await blob.arrayBuffer())
-                    return blob.type==='audio/wav' && v.getUint32(24,true)===16000 && v.getUint16(22,true)===1
-                      && v.getUint32(40,true)===blob.size-44 && blob.size>1000
-                }""")
+                if engine=='chromium':
+                    # Chromium produces WebM/Opus. Generate a tone locally, without microphone or cloud.
+                    assert child.evaluate("""async () => {
+                        const ctx=new AudioContext(),osc=ctx.createOscillator(),dest=ctx.createMediaStreamDestination()
+                        osc.connect(dest);osc.start();await ctx.resume()
+                        const rec=new MediaRecorder(dest.stream),parts=[]
+                        rec.ondataavailable=e=>parts.push(e.data)
+                        const done=new Promise(resolve=>rec.onstop=resolve)
+                        rec.start();await new Promise(resolve=>setTimeout(resolve,500));rec.stop();await done
+                        osc.stop();await ctx.close()
+                        const blob=await voiceWav(new Blob(parts,{type:rec.mimeType}))
+                        const v=new DataView(await blob.arrayBuffer())
+                        return blob.type==='audio/wav' && v.getUint32(24,true)===16000 && v.getUint16(22,true)===1
+                          && v.getUint32(40,true)===blob.size-44 && blob.size>1000
+                    }""")
                 assert not errors,errors
                 browser.close()
                 print('Portrait, landscape, parent approval, offline sync and one submission passed')
