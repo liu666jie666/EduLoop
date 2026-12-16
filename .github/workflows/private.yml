@@ -2,7 +2,7 @@ name: Private mobile access
 on:
   push:
     branches: [main]
-    paths: ['ops/private.py','ci/private*','.github/workflows/private.yml']
+    paths: ['ops/private.py','ci/private*','ci/tablet.py','.github/workflows/private.yml']
   workflow_dispatch:
 permissions:
   contents: read

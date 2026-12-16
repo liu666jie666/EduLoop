@@ -70,6 +70,23 @@ def run(home,engine='chromium',width=768,height=1024,mobile=False):
                 child.locator('[data-action="back"]').tap()
                 child.locator('[data-action="tab:记录"]').tap()
                 expect(child.locator('[data-action^="show:"]')).to_have_count(1)
+                # Complete a keyboard-only dialogue with all model permissions off.
+                def english():
+                    child.locator('#nav [data-action="tab:英语"]').tap()
+                english()
+                expect(child.locator('#app')).to_contain_text('What did you do yesterday?')
+                for message,expected in [
+                    ('I played football yesterday.', 'Who played with you'),
+                    ('I played with a friend.', '提交我的总结'),
+                    ('I used the past tense.', '本地关键词检查'),
+                    ('Yesterday I played football with Tom.', 'Yesterday I played football with Tom.')]:
+                    child.locator('#text').fill(message)
+                    child.locator('[data-action="chat"]').tap()
+                    expect(child.locator('#app')).to_contain_text(expected)
+                child.reload()
+                english()
+                expect(child.locator('#app')).to_contain_text('Yesterday I played football with Tom.')
+                print('Keyboard-only English: follow-up, summary, local feedback and saved rewrite passed')
                 if engine=='chromium':
                     # Chromium produces WebM/Opus. Generate a tone locally, without microphone or cloud.
                     assert child.evaluate("""async () => {

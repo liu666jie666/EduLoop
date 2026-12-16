@@ -29,5 +29,6 @@ node tests/voice.js
 python3 ../../ci/voice_check_test.py
 node tests/reconnect.js
 python3 -m unittest discover -s tests
+python3 ../../ci/text_only.py -v
 python3 smoke.py
 python3 resilience.py
