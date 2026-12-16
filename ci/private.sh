@@ -36,6 +36,10 @@ edu-net status
 edu-net revoke spare
 edu-net stop
 edu-net start
+# Toggle the mobile tunnel to initiate a fresh handshake after the server restarted.
+net ip link set wgtest down
+net ip link set wgtest up
+net ip route replace 10.66.66.1/32 dev wgtest
 check
 edu-net revoke test
 if check; then exit 1; fi

@@ -12,6 +12,8 @@ jobs:
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Ubuntu package indexes on the disposable runner
         run: |
           if test -f /etc/apt/sources.list.d/ubuntu.sources; then
@@ -19,8 +21,6 @@ jobs:
             sudo cp /etc/apt/sources.list.d/ubuntu.sources /run/edu-apt/
             echo 'Dir::Etc::sourceparts "/run/edu-apt";' | sudo tee /etc/apt/apt.conf.d/99edu-index
           fi
-        with:
-          persist-credentials: false
       - run: |
           sudo apt-get update
           sudo apt-get install -y caddy wireguard-tools qrencode
@@ -30,6 +30,8 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
       - name: Use Ubuntu package indexes on the disposable runner
         run: |
           if test -f /etc/apt/sources.list.d/ubuntu.sources; then
@@ -37,8 +39,6 @@ jobs:
             sudo cp /etc/apt/sources.list.d/ubuntu.sources /run/edu-apt/
             echo 'Dir::Etc::sourceparts "/run/edu-apt";' | sudo tee /etc/apt/apt.conf.d/99edu-index
           fi
-        with:
-          persist-credentials: false
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
