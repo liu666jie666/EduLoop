@@ -56,6 +56,14 @@ def run(home,engine='chromium',width=768,height=1024,mobile=False):
                     assert child.evaluate('document.documentElement.scrollWidth <= innerWidth')
                     target=child.locator('[data-action="submit"]').bounding_box()
                     assert target['width']>=44 and target['height']>=44
+                # A transient proxy error does not fire the online event.
+                child.route('**/api/draft',lambda route:route.fulfill(status=502,content_type='text/html',body='Bad gateway'),times=1)
+                answer.fill('55')
+                expect(child.locator('#msg')).to_contain_text('HTTP 502')
+                expect(child.locator('#msg')).to_contain_text('草稿已同步',timeout=8500)
+                child.reload()
+                expect(answer).to_have_value('55')
+                print('Recovered one failed draft with no online event')
                 child.context.set_offline(True)
                 answer.fill('56')
                 expect(child.locator('#msg')).to_contain_text('草稿未同步')

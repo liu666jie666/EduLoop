@@ -11,23 +11,43 @@ let difficulty=0,scene='yesterday',scope='全部',subject='全部'
 let S,tab='学习',busy=false,delta=0,paper,pos=0,saver,saving=Promise.resolve(),dirty=false,photo=[],source='',mapped={},locked=false
 const name=k=>mapped[k]?.name||k
 const notify=s=>$('msg').textContent=s
+function transportError(message,temporary=false){
+ return Object.assign(new Error(message),{temporary})
+}
 async function api(action,b={}){
- let r,controller=new AbortController()
- const long=['transcribe','photo','chat','start'].includes(action)
- let timer=setTimeout(()=>controller.abort(),long?30000:18000)
- let stop=long?setTimeout(()=>{
+ const controller=new AbortController(),long=['transcribe','photo','chat','start'].includes(action)
+ let cancelled=false
+ const timer=setTimeout(()=>controller.abort(),long?30000:18000)
+ const stop=long?setTimeout(()=>{
    if($('msg')){$('msg').innerHTML='仍在等待服务器。取消等待后请先刷新查看结果。 '+B('取消等待','cancel')
-    $('msg').querySelector('button').onclick=()=>controller.abort()}
+    $('msg').querySelector('button').onclick=()=>{cancelled=true;controller.abort()}}
  },3500):null
- try{r=await fetch('/api/'+action,{signal:controller.signal,method:'POST',headers:{'Content-Type':'application/json','X-Edu':'1'},body:JSON.stringify(b)})}
- catch(e){throw Error(e.name==='AbortError'?'已停止等待。请刷新核对服务器结果，再决定是否重试。':'连接中断，尚未确认保存。请检查网络。')}
- finally{clearTimeout(timer);clearTimeout(stop);if(long&&$('msg')?.querySelector?.('button'))notify('')}
- if(r.status===401&&S!==undefined)login()
- if(action==='backup'&&r.ok)return r.blob()
- let j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'请求格式错误')
- return j
+ try{
+  const r=await fetch('/api/'+action,{signal:controller.signal,method:'POST',headers:{'Content-Type':'application/json','X-Edu':'1'},body:JSON.stringify(b)})
+  if(r.status===401&&S===undefined)throw transportError('请重新登录')
+  if(r.status===401){
+   login()
+   if(action!=='login')throw transportError('登录已过期或被重置，请在当前网址重新登录。')
+  }
+  if(action==='backup'&&r.ok)return await r.blob()
+  let j
+  try{j=await r.json()}catch(e){
+   if(e.name!=='SyntaxError')throw e
+   throw transportError('服务器响应异常（HTTP '+r.status+'），请核对入口与服务状态。',[502,503,504].includes(r.status))
+  }
+  if(!r.ok)throw transportError((typeof j.detail==='string'?j.detail:'请求失败')+'（HTTP '+r.status+'）',[502,503,504].includes(r.status))
+  return j
+ }catch(e){
+  if(e?.temporary!==undefined)throw e
+  if(cancelled)throw transportError('已停止等待。请刷新核对服务器结果，再决定是否重试。')
+  if(controller.signal.aborted)throw transportError('请求超时（'+action+'），请核对保存状态。',true)
+  throw transportError('连接中断（'+action+'），服务器尚未确认。',true)
+ }finally{
+  clearTimeout(timer);clearTimeout(stop);if(long&&$('msg')?.querySelector?.('button'))notify('')
+ }
 }
 function login(){
+ clearRecovery()
  S=null;paper=null;$('account').innerHTML='';$('nav').innerHTML=''
  $('app').innerHTML='<article id="login"><small>拾阶 · 家庭学习</small><h1>欢迎回来</h1><p>选择身份，继续上一次学习。</p><select id="role"><option value="student">学生</option><option value="parent">家长</option></select>'+I('password','登录口令','','password')+B('进入学习台','login',true)+'</article>'
 }
@@ -118,6 +138,22 @@ function resumeDraft(){
  if(v&&v.a.length===paper.items.length){
  writeId=v.writeId||'';pendingSubmit=!!v.pendingSubmit;if(pendingSubmit)setTimeout(reconnect,800);paper.items.forEach((x,i)=>{x.answer=v.a[i];if(x.math&&v.w)x.working=v.w[i]});dirty=true;planSave()}}catch{}
 }
+let recoveryTimer,recoveryAttempt=0,recoveryPending=false
+function clearRecovery(){
+ clearTimeout(recoveryTimer);recoveryAttempt=0;recoveryPending=false
+}
+function scheduleRecovery(p){
+ if(!p||paper!==p||p.status!=='作答中')return
+ clearTimeout(recoveryTimer);recoveryPending=true
+ if(recoveryAttempt>=5)return
+ const wait=[2000,4000,8000,15000,30000][recoveryAttempt++]
+ recoveryTimer=setTimeout(()=>{
+  if(p===paper&&recoveryPending&&!document.hidden&&navigator.onLine){
+   if(busy)scheduleRecovery(p)
+   else reconnect()
+  }
+ },wait)
+}
 function planSave(){
  clearTimeout(saver)
  saver=setTimeout(()=>flush().catch(e=>notify('草稿未同步，'+e.message)),600)
@@ -130,9 +166,13 @@ function flush(){
  let j=await api('draft',{id:p.id,writeId:id,revision:p.revision,answers:p.items.map(x=>x.answer),workings:p.items.map(x=>x.working||'')})
  if(p!==paper)return
  p.revision=j.revision
+ clearRecovery()
  try{if(!dirty&&!pendingSubmit)localStorage.removeItem('draft-'+p.id);else stash()}catch{}
  if($('draft'))$('draft').textContent=dirty?'正在保存':'已保存　'
- }catch(e){dirty=true;throw e}
+ }catch(e){
+  if(p===paper){dirty=true;if(e.temporary)scheduleRecovery(p);else clearRecovery()}
+  throw e
+ }
  })
  return saving
 }
@@ -143,7 +183,7 @@ function download(blob,file){let a=document.createElement('a');a.href=URL.create
 function diagnosis(id){return {step:V('step'+id),rule:V('rule'+id)}}
 document.addEventListener('input',e=>{
  if(['answer','working'].includes(e.target.id)){
- idleSeconds=0;lastIdle=Date.now();warnAt=0;writeId=uniqueWrite();pendingSubmit=false
+ clearRecovery();idleSeconds=0;lastIdle=Date.now();warnAt=0;writeId=uniqueWrite();pendingSubmit=false
  paper.items[pos][e.target.id]=e.target.value;dirty=true
  try{stash();$('draft').textContent='本机草稿 · 等待同步　'}catch{$('draft').textContent='本机无法保存　'}
  planSave()
@@ -197,9 +237,12 @@ async function act(cmd,k){
  try{
  if(paper.end*1000>Date.now()+delta){await flush();if(dirty)await flush()}
  let p=await api(cmd,{id:paper.id,revision:paper.revision,answers:paper.items.map(x=>x.answer),workings:paper.items.map(x=>x.working||'')})
- dirty=false;pendingSubmit=false;paused=false;idleSeconds=0;paper=p;try{localStorage.removeItem('draft-'+p.id);sessionStorage.removeItem('idle-'+p.id)}catch{}
+ clearRecovery();dirty=false;pendingSubmit=false;paused=false;idleSeconds=0;paper=p;try{localStorage.removeItem('draft-'+p.id);sessionStorage.removeItem('idle-'+p.id)}catch{}
  render()
  if(p.status==='待核分')notify('已交卷，请家长核分或补充错因诊断。')
+ }catch(e){
+  if(cmd==='submit'&&pendingSubmit&&e.temporary&&!recoveryPending)scheduleRecovery(paper)
+  throw e
  }finally{for(let field of ['answer','working'])if($(field))$(field).disabled=false}
  return
  }
@@ -284,18 +327,27 @@ setInterval(async()=>{
  if(n<=0&&!busy&&navigator.onLine&&Date.now()>nextTry){nextTry=Date.now()+15000;busy=true;try{await act('submit')}catch(e){notify(e.message)}finally{busy=false}}
 },1000)
 let nextTry=0
-document.addEventListener('visibilitychange',()=>{lastIdle=Date.now();if(document.hidden&&dirty)flush().catch(()=>{})})
+document.addEventListener('visibilitychange',()=>{lastIdle=Date.now();if(document.hidden&&dirty)flush().catch(()=>{});else if(!document.hidden&&recoveryPending)reconnect()})
 async function reconnect(){
  if(!paper||paper.status!=='作答中'||busy||!navigator.onLine||(!dirty&&!pendingSubmit))return
  busy=true;retrying=true
  try{
   if(pendingSubmit)await act('submit')
   else await flush()
+  if(!paper||dirty)return
   notify(paper.status==='作答中'?'网络已恢复，草稿已同步':'已确认交卷，请查看作答记录')
- }catch(e){notify(e.message);pendingSubmit=false}finally{busy=false;retrying=false}
+ }catch(e){
+  notify(e.message)
+  if(!e.temporary){clearRecovery();pendingSubmit=false}
+  else if(pendingSubmit&&!dirty)scheduleRecovery(paper)
+ }finally{busy=false;retrying=false}
 }
 window.addEventListener('offline',()=>notify('网络已断开。未同步的草稿只保存在本机，尚未确认交卷。'))
-window.addEventListener('online',reconnect)
+window.addEventListener('online',()=>{
+ if($('msg')?.textContent?.startsWith('网络已断开'))notify('网络已连接，正在检查待同步的内容。')
+ if(!dirty&&!pendingSubmit){if($('msg')?.textContent?.startsWith('网络已连接'))notify('');return}
+ return reconnect()
+})
 window.addEventListener('pagehide',()=>{if(dirty&&paper)try{stash()}catch{}})
 
 
