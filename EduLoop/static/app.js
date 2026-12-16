@@ -22,7 +22,7 @@ async function api(action,b={}){
  try{r=await fetch('/api/'+action,{signal:controller.signal,method:'POST',headers:{'Content-Type':'application/json','X-Edu':'1'},body:JSON.stringify(b)})}
  catch(e){throw Error(e.name==='AbortError'?'已停止等待。请刷新核对服务器结果，再决定是否重试。':'连接中断，尚未确认保存。请检查网络。')}
  finally{clearTimeout(timer);clearTimeout(stop);if(long&&$('msg')?.querySelector?.('button'))notify('')}
- if(r.status===401)login()
+ if(r.status===401&&S!==undefined)login()
  if(action==='backup'&&r.ok)return r.blob()
  let j=await r.json();if(!r.ok)throw Error(typeof j.detail==='string'?j.detail:'请求格式错误')
  return j
