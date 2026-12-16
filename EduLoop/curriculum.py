@@ -20,6 +20,7 @@ def upgrade(db,pack):
     return True
 
 def choose(n,form,recent):
+    n=dict(n, questions=[q for q in n['questions'] if not q.get('practice')])
     i=int(form=='B')
     target=n['questions'][i]
     def suitable(q):
@@ -31,7 +32,7 @@ def choose(n,form,recent):
 def alternate(task,nodes,qs,seen):
     if task['qid'] not in qs or task.get('rank') in (0,1):return None
     old=qs[task['qid']]
-    pool=nodes[task['node']]['questions']
+    pool=[q for q in nodes[task['node']]['questions'] if task['mode']=='练习' or not q.get('practice')]
     for q in pool[2:]+pool[:2]:
         if q['id']!=old['id'] and q['id'] not in seen and (q['kind'],q['level'])==(old['kind'],old['level']):
             return dict(task,qid=q['id'])

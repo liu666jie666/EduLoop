@@ -1,6 +1,6 @@
 import copy
 import operations,storage,sqlite3
-import catalog,scheduler
+import catalog,scheduler,rotation
 from contextvars import ContextVar
 import os, time, re, json, secrets, subprocess, sys, hmac, collections, threading, io, base64
 from datetime import timedelta
@@ -17,6 +17,7 @@ from metrics import family_report,weekly_quality
 
 app=FastAPI(docs_url=None,redoc_url=None,openapi_url=None)
 pack=json.loads((ROOT/'content/xuchang.json').read_text(encoding='utf8'))
+rotation.expand(pack)
 graph=index(pack)
 nodes,questions,paths,children=graph
 current=ContextVar("current_graph",default=graph)
@@ -149,17 +150,22 @@ def context(db,now,events=None,papers=None):
     first={}
     for qid,e in debts(db,events).items():first.setdefault(e['node'],qid)
     extra=variants.pending_variants(events,allof(db,'variant'))
+    used,last=rotation.history(papers)
     for t in tasks:
         if t['node'] in first:t['qid']=first[t['node']]
         elif t['node'] in extra:
             t['qid']=extra[t['node']]
         else:
             topic=nodes[t['node']]
-            if len(topic['questions'])>2:
-                # Rotate beyond the first pair while preserving stable IDs.
-                options=topic['questions'];last=st[t['node']]['last']
-                previous=next((j for j,q in enumerate(options) if q['id']==last),-1)
-                t['qid']=options[(previous+1)%len(options)]['id']
+            options=topic['questions']
+            previous=st[t['node']]['last']
+            if cfg.get('rotation',True):
+                seed=f"{date(now)}/{t['node']}/{previous}"
+                t['qid']=rotation.pick(options,used,last,now,seed,previous)['id']
+            else:
+                core=[q for q in options if not q.get('practice')]
+                pos=next((j for j,q in enumerate(core) if q['id']==previous),-1)
+                t['qid']=core[(pos+1)%len(core)]['id']
     for t in tasks:
         if times.get(t['node'],{}).get('practiceOnly'):t['mode']='练习'
     return st,cfg,pending,tasks,quality
@@ -169,7 +175,7 @@ def rest(now,cfg):
     return t.hour>=cfg['bed'] or t.hour<cfg['wake'] or (t.weekday()==cfg['rest'] and t.hour>=12)
 def today_usage(papers,now):
     today=[p for p in papers if date(p['start'])==date(now)]
-    return sum(len(p['items']) for p in today),sum(min(p['end'],p.get('submitted',now))-p['start'] for p in today),any(p['kind'] in ('周测','模拟') for p in today)
+    return sum(len(p['items']) for p in today),sum(min(p['end'],p.get('submitted',now))-p['start'] for p in today),any(p['kind'] in ('周测','模拟','起点测验') for p in today)
 
 def terms(role):
     return dict(host=models.urlparse(os.getenv(role+'_URL','')).hostname,
@@ -207,7 +213,8 @@ session_end=ContextVar('session_end',default=0)
 def audit(db,items,st,now,events):
     graph=current.get()
     nodes,questions,paths,_=graph
-    facts={k:dict(color=x['color'],proof=x['proof'],anchor=x['anchor'],ancestors=list(paths[k]),ids=[q['id'] for q in nodes[k]['questions']]) for k,x in st.items()}
+    selected={t['node'] for t in items}
+    facts={k:dict(color=x['color'],proof=x['proof'],anchor=x['anchor'],ancestors=list(paths[k]),ids=[q['id'] for q in nodes[k]['questions'] if not q.get('practice') or k in selected]) for k,x in st.items()}
     for task in items:
         if task['qid'].startswith(('input-','var-')):
             imported=from_input(db,task['qid'])
@@ -309,9 +316,13 @@ def exposed(p,parent=False):
             else:row['wrong'].append(i)
         out['breakdown']=dict(subjects=result,correct=sum(r['correct'] for r in result.values()),total=len(p['items']))
     return out
+def week_choices(st,tasks,now,subject,book=None):
+    choices=[t for t in tasks if t['node'] in nodes and eligible(t['node'],book or {}) and t['qid'] in questions and t['mode']=='复测' and nodes[t['node']]['subject']==subject]
+    return choices
+
 def make_week(st,tasks,now,subject,book=None):
     start=date(now)-timedelta(days=date(now).weekday())
-    choices=[t for t in tasks if t['node'] in nodes and eligible(t['node'],book or {}) and t['qid'] in questions and t['mode']=='复测' and nodes[t['node']]['subject']==subject]
+    choices=week_choices(st,tasks,now,subject,book)
     # Match both recency and difficulty quotas by backtracking over six slots.
     bins=collections.defaultdict(list)
     for x in choices:
@@ -325,6 +336,57 @@ def make_week(st,tasks,now,subject,book=None):
                 picks+=bins[level,True][:n]+bins[level,False][:2-n]
             if len(picks)==6:return [{**x,'mode':'周测'} for x in picks]
     return []
+def exam_plan(db,subject,now,cfg,papers,st,tasks,book,running):
+    today=date(now)
+    monday=today-timedelta(days=today.weekday())
+    todays=[p for p in papers if date(p['start'])==today]
+    def same(p):
+        return nodes[p['items'][0]['node']]['subject']==subject
+    def taken(kind):
+        return any(p['kind']==kind and same(p) and not p.get('revoked')
+                   and monday<=date(p['start'])<=today for p in papers)
+    common=''
+    if running:common='请先交完当前试卷'
+    elif any(p['kind'] in ('专项','模拟') for p in todays):
+        common='今天已开专项或模拟，请另选一天，开题前先测验'
+    elif rest(now,cfg):common='当前是休息时间，请在可用时段开考'
+    elif (12 if today.weekday()==cfg['rest'] else cfg['bed'])*3600-(local(now).hour*3600+local(now).minute*60+local(now).second)<600:
+        common='距休息不足 10 分钟，请另选时段'
+    reason=common
+    if taken('周测'):reason='本周该科已测，请下周再安排'
+    elif any(p['kind']!='周测' or same(p) for p in todays) and not reason:
+        reason='今天已开其他测验或同科试卷，请另选一天'
+    # Formal tests use the original blueprint, independently of randomized practice.
+    core=[]
+    for t in tasks:
+        k=t['node']
+        if k not in nodes or t['qid'] not in questions or nodes[k]['subject']!=subject:continue
+        bank=[q for q in nodes[k]['questions'] if not q.get('practice')]
+        q=next(q for q in bank if q['id']!=st[k]['last'])
+        core.append(dict(t,qid=q['id']))
+    choices=week_choices(st,core,now,subject,book)
+    fresh=sum(date(st[t['node']]['anchor'])>=monday for t in choices)
+    old=len(choices)-fresh
+    levels=[sum(questions[t['qid']]['level']==level for t in choices) for level in (1,2,3)]
+    weekly=make_week(st,core,now,subject,book)
+    if not weekly and not reason:
+        reason='本周和往周各需 3 个到期主题，请分天练习，完成核分后再看' if min(old,fresh)<3 else '难度配比不足，基础、应用、迁移各需 2 题，且本周和往周各 3 题'
+    base=[]
+    for level in (1,2,3):
+        group=[dict(t,mode='练习') for t in core if t['node'] in nodes and nodes[t['node']]['scope']=='综合'
+               and nodes[t['node']]['subject']==subject and t['qid'] in questions
+               and nodes[t['node']]['questions'][0]['level']==level and t['rank']>=2]
+        base.extend(group[:2])
+    why=common
+    if taken('起点测验'):why='本周已做过起点测验'
+    elif not why and any(p['kind']!='起点测验' or same(p) for p in todays):why='请另选一天做起点测验'
+    elif not why and len(base)!=6:why='可用综合主题不足，请先核分或补练'
+    grant=one(db,'week',str(today)+subject,{}).get('approved',False)
+    future=one(db,'week','next-'+subject,{}).get('day','')
+    info=dict(reason=reason,approved=grant or future==str(today),scheduled=future if future>str(today) else '',
+              fresh=fresh,old=old,levels=levels,baselineReason=why)
+    return info,weekly,base
+
 def weekly_review(db,papers,now):
     monday=date(now)-timedelta(days=date(now).weekday())
     start=monday-timedelta(days=7)
@@ -494,13 +556,15 @@ def handle(db,action,b,role,now):
     count,seconds,special=today_usage(papers,now)
     policy=os.getenv('REVIEW_POLICY','human')
     must(policy in ('human','agent'),'审核方式未配置',503)
-    signature=plan_id(db,st,cfg,now)
+    tests={sub:exam_plan(db,sub,now,cfg,papers,st,tasks,book,running) for sub in ('数学','英语')} if action in ('start','state','authorize') else {}
+    reviewed=tasks+[t for info,weekly,_ in tests.values() for t in weekly]
+    signature=sha(plan_id(db,st,cfg,now)+dump([(t['node'],t['qid'],t['mode']) for t in reviewed]))
     approved=one(db,'plans',day,{})
     allowed=approved.get('signature')==signature
     if action=='authorize':
         daily(db)
         must(b['signature']==signature and b.get('confirm') is True,'状态改变，请重新核对队列',409)
-        return put(db,'plans',day,dict(signature=signature,time=now,ids=[t['qid'] for t in tasks]))
+        return put(db,'plans',day,dict(signature=signature,time=now,ids=[t['qid'] for t in reviewed]))
     if action=='history':
         offset=b.get('offset',0)
         must(type(offset) is int and 0<=offset<=len(papers))
@@ -518,11 +582,16 @@ def handle(db,action,b,role,now):
                 q=from_input(db,qid)
                 wrong[qid]=dict(text=q['text'],node=q['node'],diagnosis=q['hint'])
         result=dict(voiceWav=models.hy_voice(),voice=consented(db,'VOICE'),quality=quality,packVersion=pack['version'],diagnostics=diagnosis_view(events,nodes,st,paths),authorized=allowed,policy=os.getenv('REVIEW_POLICY','human'),role=role,now=now,date=day,config=cfg,usage=[count,seconds],rest=rest(now,cfg),pending=list(pending),
-            nodes=[dict(id=k,name=n['name'],extension=n.get('extension'),goal=n.get('goal'),unit=n.get('unit'),textbook=n.get('textbook'),eligible=eligible(k,book),questionCount=len(n['questions']),subject=n['subject'],scope=n['scope'],parents=n['parents'],**st[k],blocks=blocked(k,st,paths)) for k,n in nodes.items()],
+            nodes=[dict(id=k,name=n['name'],extension=n.get('extension'),goal=n.get('goal'),unit=n.get('unit'),textbook=n.get('textbook'),eligible=eligible(k,book),questionCount=len(n['questions']) if cfg.get('rotation',True) else sum(not q.get('practice') for q in n['questions']),subject=n['subject'],scope=n['scope'],parents=n['parents'],**st[k],blocks=blocked(k,st,paths)) for k,n in nodes.items()],
             tasks=[dict(node=t['node'],level=(questions.get(t['qid']) or from_input(db,t['qid']))['level'],variant=t['qid'].startswith('var-'),mode=t['mode'],rank=t['rank']) for t in tasks],
             run=exposed(running),wrong=list(wrong.values()),report=reports(papers),scenes=dialogue.prompts(),chats={k:one(db,'chat',day if k=='yesterday' else day+'-'+k,{}) for k in dialogue.SCENES},
             history=history_rows(papers),historyTotal=len(papers))
-        if parent:result.update(weeklyReview=weekly_review(db,papers,now),scheduleHistory=allof(db,'reschedule')[-5:][::-1],catalog=catalog.summary(db),health=diagnostics.health(db),trial=trials.assess(active,papers,nodes,now),trialHistory=allof(db,'trial_history')[-8:][::-1],variants=variants.candidates(events,allof(db,'variant'),questions),savedVariants=allof(db,'variant')[-50:],book=book,family=family_report(now,allof(db,'daily'),events,papers),signature=signature,proposals=[dict(**t,text=(questions.get(t['qid']) or from_input(db,t['qid']))['text']) for t in tasks],permissions={r:dict(on=consented(db,r),configured=configured(r),**terms(r)) for r in ['REVIEW','ENGLISH','VOICE']},inbox=sorted(allof(db,'inbox'),key=lambda x:(x['status']!='待复核',-x['time']))[:100],reviews=[exposed(p,True) for p in papers if p['status']=='待核分'],
+        result['exams']={k:v[0] for k,v in tests.items()}
+        result['special']=special
+        result['practiceStop']=('今天已安排测验，专项请另选一天' if special else
+            '今天训练已达上限，明天再继续' if count>=cfg['budget'] or seconds>=cfg['minutes']*60 else '')
+        result['bankSize']=len(questions) if cfg.get('rotation',True) else sum(not q.get('practice') for q in questions.values())
+        if parent:result.update(weeklyReview=weekly_review(db,papers,now),scheduleHistory=allof(db,'reschedule')[-5:][::-1],catalog=catalog.summary(db),health=diagnostics.health(db),trial=trials.assess(active,papers,nodes,now),trialHistory=allof(db,'trial_history')[-8:][::-1],variants=variants.candidates(events,allof(db,'variant'),questions),savedVariants=allof(db,'variant')[-50:],book=book,family=family_report(now,allof(db,'daily'),events,papers),signature=signature,proposals=[dict(**t,text=(questions.get(t['qid']) or from_input(db,t['qid']))['text']) for t in reviewed],permissions={r:dict(on=consented(db,r),configured=configured(r),**terms(r)) for r in ['REVIEW','ENGLISH','VOICE']},inbox=sorted(allof(db,'inbox'),key=lambda x:(x['status']!='待复核',-x['time']))[:100],reviews=[exposed(p,True) for p in papers if p['status']=='待核分'],
             audits=allof(db,'audit')[-12:][::-1],days=allof(db,'daily')[-28:][::-1],legacy=one(db,'legacy','summary',{}))
         return result
     if action=='trace':
@@ -546,6 +615,9 @@ def handle(db,action,b,role,now):
         if any(previous.get(k)!=cfg.get(k) for k in ('exam','wake','bed','rest','studyStart')):
             put(db,'reschedule',uid(),dict(time=now,before=previous,after=cfg,reason=(b.get('reason') or '家庭调整考试或可用时段')[:160],
                 previous=scheduler.plan(replay(graph,events),previous,now),updated=scheduler.plan(replay(graph,events),cfg,now)))
+        if 'rotation' in b:
+            must(type(b['rotation']) is bool)
+            cfg['rotation']=b['rotation']
         if 'accepted' in b:cfg['accepted']=b['accepted'] is True
         return put(db,'config','main',cfg)
     if action=='daily':
@@ -629,16 +701,31 @@ def handle(db,action,b,role,now):
         return put(db,'inbox',x['id'],x)
     if action=='approve_week':
         must(b['subject'] in ('数学','英语'))
-        return put(db,'week',day+b['subject'],dict(approved=True))
+        sub=b['subject']
+        if 'schedule' in b:
+            value=b['schedule']
+            must(isinstance(value,str))
+            if one(db,'week','next-'+sub,{}).get('day')==day:
+                put(db,'week',day+sub,dict(approved=True))
+            if value:
+                target=date(now).fromisoformat(value)
+                must(str(target)==value and date(now)<target<=date(now)+timedelta(days=28),'请选择未来 28 天内的日期')
+            return put(db,'week','next-'+sub,dict(day=value))
+        on=b.get('on',True)
+        must(type(on) is bool)
+        if not on and one(db,'week','next-'+sub,{}).get('day')==day:
+            put(db,'week','next-'+sub,dict(day=''))
+        return put(db,'week',day+sub,dict(approved=on))
     if action=='start':
-        must(not b.get('kind') or b['kind'] in ['专项','模拟','周测'])
+        must(not b.get('kind') or b['kind'] in ['专项','模拟','周测','起点测验'])
         must(not running,'已有进行中的练习',409)
         must(all(e['time']<=now for e in events),'服务器时间异常，请核对后重试',409)
         must(not rest(now,cfg),'处于家庭休息时间')
-        kind=b.get('kind','专项');must(kind in ('专项','模拟','周测'))
+        kind=b.get('kind','专项');must(kind in ('专项','模拟','周测','起点测验'))
         minutes=cfg['minutes'];limited=False
         if kind=='专项':
-            must(not special and count<cfg['budget'] and seconds<minutes*60,'今日预算已用完')
+            must(not special,'今天已安排测验，专项请另选一天')
+            must(count<cfg['budget'] and seconds<minutes*60,'今日预算已用完')
             found=next((t for t in tasks if t['node']==b['node']),None)
             must(found,'当前节点未到期、待核分或前置受阻',409)
             items=[found];limit=minutes*60-seconds
@@ -656,12 +743,18 @@ def handle(db,action,b,role,now):
             must(len(items)==20)
         else:
             subject=b['subject']
-            must(one(db,'week',day+subject,{}).get('approved') and b.get('closed') is True,'需要家长当日授权及闭卷声明')
-            must(all(p['kind']=='周测' and nodes[p['items'][0]['node']]['subject']!=subject for p in papers if date(p['start'])==date(now)),'请单独安排周测')
-            must(not any(p['kind']=='周测' and nodes[p['items'][0]['node']]['subject']==subject
-                and date(p['start']).isocalendar()[:2]==date(now).isocalendar()[:2] and not p.get('revoked') for p in papers),'本周该科已测')
-            items=make_week(st,tasks,now,subject,book);limit=600
-            must(items,'缺少本周及更早内容或难度不匹配，不生成虚假周测')
+            must(subject in tests,'请选择数学或英语')
+            info,weekly,baseline=tests[subject]
+            limit=600
+            if kind=='起点测验':
+                must(parent and b.get('approved') is True,'请家长确认起点测验',403)
+                must(b.get('closed') is True,'请先勾选闭卷独立作答')
+                must(not info['baselineReason'],info['baselineReason'])
+                items=baseline
+            else:
+                must(info['approved'] and b.get('closed') is True,'需要家长当日授权及闭卷声明')
+                must(not info['reason'],info['reason'])
+                items=weekly
         until=int(local(now).replace(hour=12 if local(now).weekday()==cfg['rest'] else cfg['bed'],minute=0,second=0).timestamp())
         must(now+limit<=until or kind=='专项','时间不足，请另选时段')
         if policy=='human' and not parent:
@@ -672,7 +765,7 @@ def handle(db,action,b,role,now):
         must(now<=opened<until and date(now)==date(opened) and (kind=='专项' or opened+limit<=until),'审核期间可用时间已变化，请重新开题',409)
         now=opened
         p=dict(id=uid(),kind=kind,form=b['form'] if kind=='模拟' else None,closed=b.get('closed') is True,start=now,end=min(until,now+limit),status='作答中',audit=approval,
-               verified=cfg['accepted'],limited=limited,revision=0,items=[dict(**i,eligible=eligible(i['node'],book),anchor=st[i['node']]['anchor'],answer='') for i in items])
+               verified=cfg['accepted'] and kind!='起点测验',limited=limited,revision=0,items=[dict(**i,eligible=eligible(i['node'],book),anchor=st[i['node']]['anchor'],answer='') for i in items])
         for x in p['items']:
             q=questions.get(x['qid']) or from_input(db,x['qid'])
             x.update(scoring.prepare(q,nodes[x['node']]['subject']))

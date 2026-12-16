@@ -16,7 +16,7 @@ class Rubric(unittest.TestCase):
             self.assertIsNone(scoring.inspect(t),t)
     def test_pack_points(self):
         manual={k for k,q in s.questions.items() if q['kind']=='manual'}
-        self.assertEqual(manual,set(scoring.EN))
+        self.assertEqual({k for k in manual if not s.questions[k].get('practice')},set(scoring.EN))
         for k in manual:self.assertEqual(len(scoring.prepare(s.questions[k],'英语')['rubric']),3)
         for i in range(1,21):
             r=scoring.prepare(s.questions[f'xm-{i:02d}-2'],'数学')

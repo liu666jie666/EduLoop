@@ -57,6 +57,10 @@ class Rules(unittest.TestCase):
         self.assertFalse(s.make_week(st,tasks,now,'英语'))
 class Api(unittest.TestCase):
     def setUp(self):
+        # Legacy scoring fixtures use the fixed sequence and known answers.
+        stable=patch.dict(s.defaults,rotation=False)
+        stable.start()
+        self.addCleanup(stable.stop)
         s.clock=lambda:T
         s.attempts.clear()
         with transaction() as db:
@@ -220,7 +224,7 @@ class Api(unittest.TestCase):
         s.subprocess.run(['node','tests/render.js',str(f)],check=True)
     def test_new_pack(self):
         self.assertEqual(len(s.nodes),82)
-        self.assertEqual(len(s.questions),234)
+        self.assertEqual(sum(not q.get('practice') for q in s.questions.values()),234)
         self.call('config',True,accepted=True)
         k='xm-03'
         def run(a):

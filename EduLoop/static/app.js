@@ -35,6 +35,7 @@ async function api(action,b={}){
    if(e.name!=='SyntaxError')throw e
    throw transportError('服务器响应异常（HTTP '+r.status+'），请核对入口与服务状态。',[502,503,504].includes(r.status))
   }
+  if(r.status===422&&typeof j.detail==='string')throw transportError(j.detail)
   if(!r.ok)throw transportError((typeof j.detail==='string'?j.detail:'请求失败')+'（HTTP '+r.status+'）',[502,503,504].includes(r.status))
   return j
  }catch(e){
@@ -60,7 +61,7 @@ function options(id,k=''){return '<select id="'+id+'"><option value="">待确认
 function render(){
  const parent=S.role==='parent'
  $('account').innerHTML=(parent?'家长':'学生')+'　'+B('刷新','refresh')+' '+B('退出','logout')
- const tabs=['学习','课程','图谱','英语','错题','记录',...(parent?['复核','收题','家庭','课程包','管理']:[])]
+ const tabs=['学习','课程','图谱','英语','错题','记录',...(parent?['考试','复核','收题','家庭','课程包','管理']:[])]
  $('nav').innerHTML=tab==='答题'?'':tabs.map(t=>B(t,'tab:'+t,tab===t)).join('')
  let h=''
  if(tab==='学习'){
@@ -68,17 +69,21 @@ function render(){
  h='<div class="hero"><small>'+S.date+'　·　今日已开 '+usage[0]+' 题</small><h1>'+(S.rest?'现在是休息时间':S.tasks.some(x=>x.rank<5)?'先复习，再学新内容':'从一个小问题开始')+'</h1><p>日常上限 '+config.budget+' 题 / '+config.minutes+' 分钟　·　待核实 '+S.pending.length+' 个主题</p></div>'
  if(parent){
  const f=S.family
- h+='<article><h2>家庭提醒</h2><p>'+(f.recorded?'已记睡眠与学习块':'别忘记今天的睡眠与学习块')+'　·　'+(f.planned?'明日计划已确认':'今晚确认明天的第一步')+'　·　'+(f.weekly?'本周已测':'本周安排闭卷周测')+'</p>'+B('家庭记录','tab:家庭')+' '+B('待核分 '+S.reviews.length,'tab:复核')+'</article>'
+ h+='<div class="actions">'+B('安排考试','tab:考试',true)+B('训练设置','tab:管理')+'</div>'
+ h+='<article><h2>家庭提醒</h2><p>'+(f.recorded?'已记睡眠与学习块':'别忘记今天的睡眠与学习块')+'　·　'+(f.planned?'明日计划已确认':'今晚确认明天的第一步')+'　·　'+(f.weekly?'本周有已完成的周测':'本周尚无已完成的周测')+'</p>'+B('家庭记录','tab:家庭')+' '+B('待核分 '+S.reviews.length,'tab:复核')+'</article>'
  }
  if(!parent&&S.policy==='human'&&!S.authorized)h+='<p class="panel">请家长登录复核页确认当前队列。学习状态变化后需重新核对。</p>'
  if(config.exam&&config.exam<=S.now)h+='<p class="panel">考试日期已过，请家长更新目标。</p>'
  if(!config.accepted)h+='<p class="panel">目前为试练。家长未确认课程映射，不生成绿色证据。</p>'
  if(!S.rest){
- h+=tick('closed','我会闭卷独立作答，不查资料')+'<h2>今日队列</h2><div class="grid">'+S.tasks.filter(x=>x.rank<5).map(t=>'<article><small>'+(t.variant?'错因变式':['先修补练','错题重做','基础诊断','到期复测','保持检查'][t.rank])+'</small><h3>'+E(name(t.node))+'</h3>'+B('开始'+t.mode,'start:'+t.node,true)+'</article>').join('')+'</div>'
+ h+=tick('closed','我会闭卷独立作答，不查资料')
+ if(S.practiceStop)h+='<p class="panel">'+E(S.practiceStop)+'</p>'
+ else{h+='<h2>今日队列</h2><div class="grid">'+S.tasks.filter(x=>x.rank<5).map(t=>'<article><small>'+(t.variant?'错因变式':['先修补练','错题重做','基础诊断','到期复测','保持检查'][t.rank])+'</small><h3>'+E(name(t.node))+'</h3>'+B('开始'+t.mode,'start:'+t.node,true)+'</article>').join('')+'</div>'
  if(!S.tasks.some(t=>t.rank<5))h+='<p>目前没有到期任务，可选择新主题或结束。</p>'
  h+='<article><div class="row"><h2>自主选题</h2>'+B('按册次与科目查看','tab:课程')+'</div><small>六下未核主题只能练习，不生成绿色证据。</small><select id="pick">'+S.tasks.map(t=>'<option value="'+t.node+'">'+E(mapped[t.node].subject+' · '+mapped[t.node].scope+' · '+name(t.node))+'</option>').join('')+'</select>'+B('开始一题','pick',true)+'</article>'
- h+='<article><h2>每周综合测验</h2><p>每科 6 题，10 分钟。由家长当天授权，历史样本不足时暂停组卷。</p>'+B('数学周测','week:数学')+' '+B('英语周测','week:英语')+'</article>'
- if(parent)h+='<article><h2>小升初模拟 · 20 题</h2><p>家长确认后开始，30 分钟，替代当日普通练习。试卷与专项共用题库。</p>'+B('确认开始 A 卷','mock:A')+' '+B('确认开始 B 卷','mock:B')+'</article>'
+ }
+ h+=examCards(false)
+ if(parent&&!usage[0])h+='<article><h2>小升初模拟 · 20 题</h2><p>家长确认后开始，30 分钟，替代当日普通练习。试卷与专项共用题库。</p>'+B('确认开始 A 卷','mock:A')+' '+B('确认开始 B 卷','mock:B')+'</article>'
  }}
  if(tab==='课程')h=courseView()
  if(tab==='图谱')h='<h2>学习证据</h2><p>灰 · 未评估　红 · 需补练　黄 · 待验证　绿 · 已通过延迟验证</p><article>'+S.nodes.map(n=>'<details><summary><b class="'+({红:'red',黄:'gold',绿:'green'}[n.color]||'')+'">'+n.color+'</b>　'+E(n.name)+'　<small>'+E(n.scope)+(n.suspect?' · 疑似薄弱':'')+(n.blocks.length?' · 受阻':'')+'</small></summary><p>直接前置　'+E(n.parents.map(name).join('、')||'无')+'</p><p>最近学习　'+time(n.anchor)+'<br>下次到期　'+time(n.due)+'<br>连续错误　'+n.streak+'</p>'+n.blocks.map(path=>'<p>需先修复　'+E(path.slice().reverse().map(name).join(' → '))+'</p>').join('')+(n.proof?'<pre>'+E(JSON.stringify(n.proof,null,2))+'</pre>':'')+'</details>').join('')+'</article>'
@@ -97,9 +102,10 @@ function render(){
  if(tab==='答题')h=work()
  if(tab==='复核')h=weeklyReviewPanel()+variantPanel()+'<article><h2>今日候选队列</h2><p>验收必须闭卷独立作答，满 24 小时且跨日，前置无红。审核模式　'+(S.policy==='agent'?'独立模型与规则双审':'家长与规则复核')+'</p><details><summary>展开 '+S.proposals.length+' 项，核对目标和题目</summary>'+S.proposals.map(t=>'<p><b>'+E(name(t.node))+' / '+t.mode+'</b>　'+E(t.text)+'</p>').join('')+'</details>'+(S.policy==='human'?S.authorized?'已确认本版队列':B('已核对，允许学生开题','authorize',true):'每次开题自动送审')+'</article><h2>待核分 · '+S.reviews.length+'</h2>'+S.reviews.map(gradeForm).join('')+'<h2>发布检查</h2>'+S.audits.map(a=>'<details><summary>'+time(a.time)+' · 第 '+a.round+' 轮 · '+a.result+'</summary><pre>'+E(JSON.stringify(a,null,2))+'</pre></details>').join('')
  if(tab==='收题')h=inbox()
- if(tab==='家庭')h=trialPanel()+family()
+ if(parent&&tab==='考试')h=examCards(true)
+ if(tab==='家庭')h='<article><div class="row"><h2>周测授权与预约</h2>'+B('安排考试','tab:考试',true)+'</div></article>'+family()+trialPanel()
  if(parent&&tab==='课程包')h=libraryView()
- if(tab==='管理')h=serverPanel()+settings()
+ if(tab==='管理')h=settings()+serverPanel()
  $('app').innerHTML=h
 }
 function work(){
@@ -121,11 +127,47 @@ function inbox(){
 function family(){
  let r=S.days.find(x=>x.day===S.date)||{}
  let f=S.family
- return '<article><h2>本周记录</h2><p>睡眠 '+f.current.sleep+'/7　确认计划 '+f.current.plans+'/7　实际执行 '+f.current.done+'/7　学习块 '+f.current.blocks+'</p><p>1–3 天重做正确率　'+(f.total?f.correct+'/'+f.total:'暂无样本')+'　待重做 '+f.remaining+'　超期 '+f.overdue+'</p>'+(f.alerts.length?'有记录连续两周为零，请检查家庭执行负担。':'')+'</article><article><h2>今日家庭记录</h2>'+I('wake','起床时间',r.wake,'time')+I('sleep','睡眠小时数',r.sleep,'number')+I('fatigue','疲劳度 1–5',r.fatigue,'number')+I('blocks','完成学习块数',r.blocks,'number')+I('plan','明天的第一步',r.plan||'明天 19:00，我在书桌前先独立完成一道复习题。')+tick('confirmed','已确认明日计划',r.confirmed)+tick('executed','今天执行了昨日计划',r.executed)+B('保存家庭记录','daily',true)+'</article><article><h2>周测授权</h2>'+B('今天允许数学周测','approve:数学')+' '+B('今天允许英语周测','approve:英语')+'</article>'+S.days.map(x=>'<article>'+x.day+'　睡眠 '+x.sleep+' 小时 · 疲劳 '+x.fatigue+' · 完成 '+x.blocks+' 块<p>'+E(x.plan)+'</p>'+(x.confirmed?'已确认':'草稿')+' · '+(x.executed?'已执行昨日计划':'未记录执行')+'</article>').join('')
+ return '<article><h2>本周记录</h2><p>睡眠 '+f.current.sleep+'/7　确认计划 '+f.current.plans+'/7　实际执行 '+f.current.done+'/7　学习块 '+f.current.blocks+'</p><p>1–3 天重做正确率　'+(f.total?f.correct+'/'+f.total:'暂无样本')+'　待重做 '+f.remaining+'　超期 '+f.overdue+'</p>'+(f.alerts.length?'有记录连续两周为零，请检查家庭执行负担。':'')+'</article><article><h2>今日家庭记录</h2>'+I('wake','起床时间',r.wake,'time')+I('sleep','睡眠小时数',r.sleep,'number')+I('fatigue','疲劳度 1–5',r.fatigue,'number')+I('blocks','完成学习块数',r.blocks,'number')+I('plan','明天的第一步',r.plan||'明天 19:00，我在书桌前先独立完成一道复习题。')+tick('confirmed','已确认明日计划',r.confirmed)+tick('executed','今天执行了昨日计划',r.executed)+B('保存家庭记录','daily',true)+'</article>'+S.days.map(x=>'<article>'+x.day+'　睡眠 '+x.sleep+' 小时 · 疲劳 '+x.fatigue+' · 完成 '+x.blocks+' 块<p>'+E(x.plan)+'</p>'+(x.confirmed?'已确认':'草稿')+' · '+(x.executed?'已执行昨日计划':'未记录执行')+'</article>').join('')
+}
+function examCards(manage){
+ const parent=S.role==='parent',pending=S.policy==='human'&&!S.authorized
+ let h='<article><div class="row"><h2>每周综合测验</h2><small>'+E(S.date)+' · 每科 6 题 / 10 分钟</small></div>'
+ h+='<p>当天先考，可分两科。专项、模拟和起点测验请另选一天。</p>'
+ if(manage){
+  h+='<div class="actions">'+B('核对队列','tab:复核')+B('查看作答','tab:记录')+B('训练设置','tab:管理')+'</div>'
+  if(pending)h+='<p class="panel">学生开考前，请在复核页核对今日候选队列。</p>'
+  if(!S.config.accepted)h+='<p class="panel">当前为试练。请先在训练设置中核对课程映射，才能记录正式趋势。</p>'
+  h+=tick('closed','我会监督学生闭卷独立作答（开卷前勾选）')
+ }
+ h+='<div class="grid">'
+ for(const [sub,x] of Object.entries(S.exams)){
+  const reason=x.reason||(!x.approved?'等待家长授权':!parent&&pending?'等待家长复核队列':'')
+  h+='<article><div class="row"><h3>'+sub+'周测</h3><small>'+(x.approved?'今日已授权':'今日未授权')+'</small></div><p class="panel">'+E(reason||'可以开考，先勾选闭卷声明')+'</p>'
+  if(x.scheduled)h+='<p>下次预约　'+E(x.scheduled)+'</p>'
+  if(manage){
+   h+='<p>可复测主题　本周 '+x.fresh+' / 需 3　往周 '+x.old+' / 需 3</p><small>基础 '+x.levels[0]+'　应用 '+x.levels[1]+'　迁移 '+x.levels[2]+'　各需 2 题</small>'
+   h+='<div class="actions">'+B(x.approved?'撤销今日授权':'授权今天'+sub+'周测','approve:'+sub,!x.approved)+'</div>'
+   h+='<details><summary>'+(x.scheduled?'修改或取消预约':'预约其他日期')+'</summary><p>未来 28 天内任选一天，当天自动授权。仍需核对队列并满足组卷条件。</p>'+I('when'+sub,'考试日期',x.scheduled,'date')+B('保存预约','reserve:'+sub)+(x.scheduled?B('取消预约','unschedule:'+sub):'')+'</details>'
+  }
+  if(!reason)h+=B('开始'+sub+'周测','week:'+sub,true)
+  h+='</article>'
+ }
+ h+='</div></article>'
+ if(manage){
+  h+='<article><h2>起点测验</h2><p>没有跨周记录也能测。每科 6 题，10 分钟，家长勾选闭卷后开卷。占用当天训练，结果只进作答记录，不计周测趋势。</p>'
+  for(const [sub,x] of Object.entries(S.exams))h+=x.baselineReason?'<p>'+sub+' · '+E(x.baselineReason)+'</p>':B('开始'+sub+'起点测验','baseline:'+sub)+' '
+  h+='</article>'
+ }
+ return h
 }
 function settings(){
  let c=S.config
- return '<article><h2>模型授权</h2><p>默认关闭。外部服务可能产生费用并留存输入，请先核对服务商的计费和保留条款。关闭后停止后续调用。</p>'+Object.entries(S.permissions).map(([k,p])=>'<div class="panel">'+(k==='VOICE'?'语音 · 确认上传的英文录音，最长 30 秒':k==='REVIEW'?'审核 · 节点、计划、去标识的证据与时间':'英语 · 学生英文原答及总结，请勿写个人身份信息')+'<p>'+E(p.host||'尚未配置')+'　'+E(p.model)+'<br>费用　'+E(p.cost||'尚未登记')+'<br>保留说明　'+E(p.retention||'尚未登记')+'</p>'+(p.configured?B(p.on?'撤销授权':'授权此服务','allow:'+k):'')+'</div>').join('')+'</article><article><h2>训练与休息</h2>'+[['budget','每日题数'],['minutes','每日分钟'],['wake','最早开始小时（5–12）'],['bed','停止小时（18–23）'],['depth','前置传播层数（1 或 2）'],['rest','半天休息，周一 0 至周日 6，下午休息']].map(([k,t])=>I(k,t,c[k],'number')).join('')+I('studyStart','考前可用开始小时',c.studyStart??c.wake,'number')+I('exam','考试日期（北京时间上午 9 点）',c.exam?new Date((c.exam+28800)*1000).toISOString().slice(0,10):'','date')+I('changeReason','改期或调整时段的原因（选填）')+'<details><summary>最近的安排变更</summary>'+(S.scheduleHistory||[]).map(r=>'<p>'+time(r.time)+'　'+E(r.reason)+'　'+time(r.before.exam)+' → '+time(r.after.exam)+'</p>').join('')+'</details>'+tick('accepted','家长已核对并接受当前试点节点、题目及前置映射，允许后续验证生成证据',c.accepted)+B('保存设置','config',true)+'</article><article><h2>备份和数据</h2>'+B('加密备份','backup')+' '+B('导出证据','trace')+'<p>恢复会替换全部学习记录并退出所有会话。请先备份。</p><input type="file" id="restore">'+B('只校验备份','check_backup')+' '+B('恢复同密钥备份','restore')+'<p>旧版 JSON 仅归档，不计入掌握。已归档 '+(S.legacy.rounds||0)+' 轮。</p><input id="legacy" type="file" accept=".json">'+B('归档旧记录','legacy')+'<hr>'+B('删除全部记录','delete')+'</article>'
+ let h='<article><div class="row"><h2>训练与休息</h2>'+B('周测与预约','tab:考试')+'</div>'
+ h+='<div class="grid">'+[['budget','每天最多几题'],['minutes','每天最多几分钟'],['wake','开始时间（整点，5–12）'],['bed','停止时间（整点，18–23）']].map(([k,t])=>I(k,t,c[k],'number')).join('')+'</div>'
+ h+='<label>每周半天休息<select id="rest">'+[...'一二三四五六日'].map((x,i)=>'<option value="'+i+'" '+(i===c.rest?'selected':'')+'>周'+x+' 12 点起休息</option>').join('')+'</select></label>'
+ h+=tick('rotation','随机轮换训练题',c.rotation!==false)+'<small>当前题库 '+S.bankSize+' 题。优先未做题，尽量避开近 7 天的题。错题先重做原题。关闭后按原题库顺序练习。</small>'
+ h+='<details><summary>考前安排与前置知识</summary>'+I('depth','前置检查层数（1 或 2）',c.depth,'number')+I('studyStart','考前可用开始小时',c.studyStart??c.wake,'number')+I('exam','考试日期（北京时间上午 9 点）',c.exam?new Date((c.exam+28800)*1000).toISOString().slice(0,10):'','date')+I('changeReason','改期或调整时段的原因（选填）')+'<details><summary>最近的安排变更</summary>'+(S.scheduleHistory||[]).map(r=>'<p>'+time(r.time)+'　'+E(r.reason)+'　'+time(r.before.exam)+' → '+time(r.after.exam)+'</p>').join('')+'</details>'+'</details>'+tick('accepted','家长已核对并接受当前试点节点、题目及前置映射，允许后续验证生成证据',c.accepted)+B('保存设置','config',true)+'</article>'
+ return h+'<article><h2>模型授权</h2><p>默认关闭。外部服务可能产生费用并留存输入，请先核对服务商的计费和保留条款。关闭后停止后续调用。</p>'+Object.entries(S.permissions).map(([k,p])=>'<div class="panel">'+(k==='VOICE'?'语音 · 确认上传的英文录音，最长 30 秒':k==='REVIEW'?'审核 · 节点、计划、去标识的证据与时间':'英语 · 学生英文原答及总结，请勿写个人身份信息')+'<p>'+E(p.host||'尚未配置')+'　'+E(p.model)+'<br>费用　'+E(p.cost||'尚未登记')+'<br>保留说明　'+E(p.retention||'尚未登记')+'</p>'+(p.configured?B(p.on?'撤销授权':'授权此服务','allow:'+k):'')+'</div>').join('')+'</article><article><h2>备份和数据</h2>'+B('加密备份','backup')+' '+B('导出证据','trace')+'<p>恢复会替换全部学习记录并退出所有会话。请先备份。</p><input type="file" id="restore">'+B('只校验备份','check_backup')+' '+B('恢复同密钥备份','restore')+'<p>旧版 JSON 仅归档，不计入掌握。已归档 '+(S.legacy.rounds||0)+' 轮。</p><input id="legacy" type="file" accept=".json">'+B('归档旧记录','legacy')+'<hr>'+B('删除全部记录','delete')+'</article>'
 }
 function clearDrafts(){try{for(const key of Object.keys(localStorage))if(key.startsWith('draft-')||key.startsWith('idle-'))localStorage.removeItem(key)}catch{}}
 function resumeDraft(){
@@ -207,7 +249,7 @@ async function act(cmd,k){
  if(cmd==='difficulty'){difficulty=+k;return render()}
  if(cmd==='scope'){scope=k;difficulty=0;return render()}
  if(cmd==='subject'){subject=k;return render()}
- if(cmd==='tab'){tab=k;return render()}
+ if(cmd==='tab'){if(k==='考试'){await refresh();if(paper?.status==='作答中')return}tab=k;return render()}
  if(cmd==='pos'){pos=+k;return render()}
  if(cmd==='older'){
   let more=await api('history',{offset:S.history.length})
@@ -222,11 +264,14 @@ async function act(cmd,k){
  }
  if(cmd==='pause'){paused=!paused;lastIdle=Date.now();if(!paused){idleSeconds=0;warnAt=0}return render()}
  if(cmd==='back'){tab='学习';return refresh()}
- if(['week','mock','start','pick'].includes(cmd)){
- let kind=cmd==='week'?'周测':cmd==='mock'?'模拟':'专项'
+ if(['week','mock','start','pick','baseline'].includes(cmd)){
+ if(['week','baseline'].includes(cmd)&&!C('closed'))return notify('请先勾选闭卷声明，再开始测验。')
+ if(['pick','start','mock'].includes(cmd)&&Object.values(S.exams).some(x=>x.approved||x.scheduled===S.date)&&!S.usage[0]&&!confirm('今天有周测授权。现在开题后，今天将无法周测。仍要继续吗？'))return
+ if(cmd==='baseline'&&!confirm('开始'+k+'起点测验？开卷即计时，今天无法再做专项或周测。'))return
+ let kind=cmd==='baseline'?'起点测验':cmd==='week'?'周测':cmd==='mock'?'模拟':'专项'
  let node=cmd==='pick'?V('pick'):k
  if(!node)return
- idleSeconds=0;paused=false;dirty=false;pendingSubmit=false;writeId='';lastIdle=Date.now();warnAt=0;paper=await api('start',{kind,node,subject:k,form:k,approved:cmd==='mock',closed:C('closed')})
+ idleSeconds=0;paused=false;dirty=false;pendingSubmit=false;writeId='';lastIdle=Date.now();warnAt=0;paper=await api('start',{kind,node,subject:k,form:k,approved:cmd==='mock'||cmd==='baseline',closed:C('closed')})
  pos=0;tab='答题';return render()
  }
  if(cmd==='submit'||cmd==='hint'){
@@ -261,7 +306,17 @@ async function act(cmd,k){
   render();notify('已保存更正。返回记录页后可查看重算结果。');return
  }
  if(cmd==='revoke'){await api('revoke',{event:k,reason:V('why')});tab='记录'}
- if(cmd==='approve')await api('approve_week',{subject:k})
+ if(['approve','reserve','unschedule'].includes(cmd)){
+  let b={subject:k}
+  if(cmd==='approve')b.on=!S.exams[k].approved
+  else{
+   b.schedule=cmd==='reserve'?V('when'+k):''
+   if(cmd==='reserve'&&!b.schedule)return notify('请选择预约日期。')
+  }
+  await api('approve_week',b)
+  await refresh()
+  return notify(k+' · '+(cmd==='approve'?(b.on?'今日已授权':'已撤销今日授权'):b.schedule?'已预约 '+b.schedule:'已取消预约'))
+ }
  if(cmd==='trial'){
     if(k==='start')await api('trial',{op:k,minutes:+V('trialMinutes'),subject:V('trialSubject')})
     else await api('trial',{op:k,id:S.trial.id})
@@ -271,7 +326,8 @@ async function act(cmd,k){
  await api('daily',{sleep:+V('sleep'),blocks:+V('blocks'),wake:V('wake'),fatigue:+V('fatigue'),plan:V('plan'),confirmed:C('confirmed'),executed:C('executed')})
  }
  if(cmd==='config'){
- let b={accepted:C('accepted'),exam:V('exam')?Date.parse(V('exam')+'T09:00:00+08:00')/1000:0}
+ if(+V('studyStart')<+V('wake'))$('studyStart').value=V('wake')
+ let b={rotation:C('rotation'),accepted:C('accepted'),exam:V('exam')?Date.parse(V('exam')+'T09:00:00+08:00')/1000:0}
  b.reason=V('changeReason');for(let n of ['studyStart','budget','minutes','bed','wake','rest','depth'])b[n]=+V(n)
  await api('config',b)
  }
@@ -362,12 +418,12 @@ function courseView(){
  if(ns.some(n=>n.scope==='六下待核'))h+='<p class="panel">六下按主题核对。家长确认实物教材和相关前置后，后续合格验证才可记绿。全局课程开关仍需开启。</p>'
  h+=tick('closed','我会闭卷独立作答')+'<div class="grid">'
  for(let n of ns){
- let available=ready.has(n.id)&&!S.rest
+ let available=ready.has(n.id)&&!S.rest&&!S.practiceStop
  h+='<article><small>'+E(n.subject)+' · '+E(n.scope)+' · '+n.questionCount+' 题</small><h3>'+E(n.name)+'</h3><p>'+E(n.color)+'　已练 '+n.count+' 次</p>'
  if(n.schedule)h+='<p>'+E(n.schedule.reason)+' · '+time(n.schedule.due)+'</p>'
  if(n.extension)h+='<p>'+E(n.textbook+' · '+n.unit)+'</p><small>'+E(n.goal+' · '+n.extension)+'</small>'
  if(n.blocks.length)h+='<p>先修　'+E(n.blocks[0].slice().reverse().map(name).join(' → '))+'</p>'
- else if(!available)h+='<small>'+(S.rest?'休息时间':S.pending.includes(n.id)?'等待复核':n.due?'计划时间 '+time(n.due):'等待前置核分')+'</small>'
+ else if(!available)h+='<small>'+(S.practiceStop?E(S.practiceStop):S.rest?'休息时间':S.pending.includes(n.id)?'等待复核':n.due?'计划时间 '+time(n.due):'等待前置核分')+'</small>'
  if(n.scope==='六下待核'){
     h+='<p class="panel">'+(n.eligible?'已核对，可参与正式复测':'暂仅练习，需核对本项及相关前置')+'</p>'
     if(S.role==='parent'){
