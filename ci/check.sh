@@ -26,6 +26,7 @@ python3 verify_pack.py content/xuchang.json content/previous.json
 node --check static/app.js
 node --check static/tools.js
 node tests/voice.js
+python3 ../../ci/voice_check_test.py
 node tests/reconnect.js
 python3 -m unittest discover -s tests
 python3 smoke.py
